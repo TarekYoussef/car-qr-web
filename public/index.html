@@ -138,7 +138,7 @@ async function joinAgora(cfg){
   client.on("connection-state-change", function(state){
     if (state === "DISCONNECTED" && inCall){ endCall("انقطع الاتصال"); }
   });
-  await client.setClientRole("host");
+  /* في وضع "rtc" كل المشاركين ناشرون افتراضياً — setClientRole مخصصة لوضع "live" فقط وتُلقي INVALID_OPERATION هنا */
   mic = await AgoraRTC.createMicrophoneAudioTrack();
   await client.join(cfg.appId, cfg.channel, cfg.token, cfg.uid);
   await client.publish([mic]);
