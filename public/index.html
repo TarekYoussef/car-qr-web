@@ -172,9 +172,9 @@ async function startCall(){
         $("timer").textContent = fmt(remain);
       }, 1000);
     }catch(e){
+      console.error("JOIN_ERROR:", e);
       await leaveAgora();
-      if (e && /PERMISSION|NotAllowed/i.test(String((e&&e.message)||e))) showErr("تعذر تشغيل الميكروفون", "امنح إذن الميكروفون للمتصفح ثم أعد المحاولة");
-      else showErr("تعذر بدء المكالمة", "تأكد أنك تستخدم متصفحاً حديثاً عبر اتصال آمن (https) ثم أعد المحاولة");
+      showJoinError(e);
     }
     return;
   }
@@ -205,6 +205,22 @@ function showErr(title, msg){
   show("s-error");
 }
 
+/* ================= تفصيل أخطاء الانضمام للقناة ================= */
+function showJoinError(e){
+  var raw = String((e && e.message) || e || "");
+  var code = (e && typeof e.code === "number") ? " — رمز الخطأ: " + e.code : "";
+  if (typeof AgoraRTC === "undefined" || raw === "SDK_MISSING")
+    showErr("فشل تحميل مكتبة الاتصال", "قد يحجبها مانع إعلانات أو الشبكة الحالية — أوقف مانع الإعلانات أو غيّر الشبكة (بيانات الجوال مثلاً) ثم أعد المحاولة");
+  else if (/permission|NotAllowed/i.test(raw))
+    showErr("تعذر تشغيل الميكروفون", "امنح إذن الميكروفون للمتصفح ثم أعد المحاولة");
+  else if (/NotFound|no.?micro|devices?/i.test(raw))
+    showErr("لا يوجد ميكروفون", "لم يعثر المتصفح على ميكروفون متصل — تأكد من توصيله وتمكينه ثم أعد المحاولة");
+  else if (/NotReadable|readable/i.test(raw))
+    showErr("الميكروفون مشغول", "أغلق أي تطبيق آخر يستخدم الميكروفون ثم أعد المحاولة");
+  else
+    showErr("تعذر بدء المكالمة — السبب الفني", raw + code + " ← أرسل لي هذه الرسالة نصاً");
+}
+
 /* ================= الأزرار ================= */
 $("btnCall").addEventListener("click", startCall);
 $("btnRetry").addEventListener("click", startCall);
@@ -220,4 +236,4 @@ if (!valid){
 }
 </script>
 </body>
-</html> 
+</html>
