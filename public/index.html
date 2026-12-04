@@ -3,610 +3,221 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0d2f7a">
-<title>تواصل مع صاحب السيارة</title>
+<title>الاتصال بمالك السيارة</title>
 <style>
-  :root{
-    --blue-900:#0d2f7a; --blue-700:#1d4ed8; --blue-100:#dbeafe;
-    --green-600:#16a34a; --green-800:#15803d;
-    --red-600:#dc2626; --amber-bg:#fef3c7; --amber-border:#f59e0b; --amber-text:#92400e;
-    --ink:#1e293b; --muted:#64748b; --line:#dbe4f0; --card:#ffffff; --bg1:#eef4fb; --bg2:#e4ebf5;
-  }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-  html,body{margin:0; padding:0}
-  body{
-    font-family:'Segoe UI',Tahoma,'Noto Sans Arabic','Helvetica Neue',Arial,sans-serif;
-    background:linear-gradient(180deg,var(--bg1),var(--bg2));
-    color:var(--ink); min-height:100vh; font-size:16px; line-height:1.6;
-  }
-  .wrap{max-width:560px; margin:0 auto; padding:14px 14px 40px}
-
-  /* ===== الهيدر ===== */
-  .hero{
-    background:linear-gradient(135deg,var(--blue-900),var(--blue-700));
-    color:#fff; border-radius:20px; padding:22px 18px 20px; text-align:center;
-    box-shadow:0 10px 24px rgba(13,47,122,.22); margin-bottom:14px;
-  }
-  .hero svg{width:52px; height:52px; display:block; margin:0 auto 8px}
-  .hero h1{margin:0 0 6px; font-size:clamp(1.25rem,5vw,1.6rem); font-weight:800}
-  .hero p{margin:0; font-size:clamp(.85rem,3.4vw,.95rem); opacity:.9}
-
-  .badge-demo{
-    display:inline-block; background:#fde68a; color:#78350f; border:1px solid #d97706;
-    font-size:.78rem; font-weight:700; padding:3px 12px; border-radius:999px; margin-top:10px;
-  }
-
-  /* ===== البطاقات ===== */
-  .card{background:var(--card); border-radius:16px; padding:16px; box-shadow:0 3px 14px rgba(15,23,42,.08); margin-bottom:14px}
-  .card h2{margin:0 0 12px; font-size:1.02rem; font-weight:800; color:var(--blue-900); display:flex; align-items:center; gap:8px}
-
-  .car-row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
-  .car-chip{
-    background:var(--blue-900); color:#fff; font-weight:800; letter-spacing:2px;
-    padding:7px 16px; border-radius:9px; font-size:1rem; border:2px solid #fff; outline:2px solid var(--blue-900);
-  }
-  .car-model{font-weight:700; color:var(--blue-900)}
-
-  .dnd-banner{
-    background:var(--amber-bg); border:1.5px solid var(--amber-border); color:var(--amber-text);
-    border-radius:12px; padding:12px 14px; font-size:.9rem; font-weight:600; margin-bottom:14px;
-  }
-
-  /* ===== شبكة التنبيهات ===== */
-  .alerts-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
-  .alert-btn{
-    background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:14px 8px;
-    display:flex; flex-direction:column; align-items:center; gap:7px; cursor:pointer;
-    font-family:inherit; font-size:.86rem; font-weight:700; color:var(--ink); min-height:88px;
-    transition:transform .08s, box-shadow .15s, background .15s;
-  }
-  .alert-btn .ic{font-size:1.6rem; line-height:1}
-  .alert-btn:hover{box-shadow:0 4px 12px rgba(13,47,122,.12); transform:translateY(-1px)}
-  .alert-btn:active{transform:scale(.97)}
-  .alert-btn.sent{background:#f0fdf4; border-color:var(--green-600); color:var(--green-800); cursor:default}
-  .alert-btn.sent .ic{filter:none}
-
-  /* ===== زر الاتصال ===== */
-  .call-btn{
-    width:100%; border:none; cursor:pointer; font-family:inherit;
-    background:linear-gradient(180deg,var(--green-600),var(--green-800)); color:#fff;
-    font-size:clamp(1.05rem,4.5vw,1.2rem); font-weight:800; border-radius:16px;
-    padding:18px 16px; display:flex; align-items:center; justify-content:center; gap:10px;
-    box-shadow:0 6px 18px rgba(22,163,74,.35); transition:transform .08s, opacity .15s;
-  }
-  .call-btn:active{transform:scale(.98)}
-  .call-btn[disabled]{opacity:.55; cursor:not-allowed; box-shadow:none}
-  .note{font-size:.8rem; color:var(--muted); margin:10px 2px 0; text-align:center}
-
-  /* ===== شاشة المكالمة ===== */
-  .call-card{text-align:center; padding:26px 16px}
-  .pulse-avatar{
-    width:110px; height:110px; border-radius:50%; margin:6px auto 16px;
-    background:linear-gradient(135deg,var(--blue-900),var(--blue-700));
-    display:flex; align-items:center; justify-content:center; color:#fff;
-    animation:pulse 1.6s ease-out infinite;
-  }
-  .pulse-avatar.connected{animation:none; background:linear-gradient(135deg,var(--green-600),var(--green-800))}
-  .pulse-avatar svg{width:52px; height:52px}
-  @keyframes pulse{
-    0%{box-shadow:0 0 0 0 rgba(29,78,216,.45)}
-    70%{box-shadow:0 0 0 26px rgba(29,78,216,0)}
-    100%{box-shadow:0 0 0 0 rgba(29,78,216,0)}
-  }
-  .call-status{font-weight:800; font-size:1.1rem; color:var(--blue-900); min-height:28px}
-  .call-timer{font-size:clamp(2.2rem,9vw,2.8rem); font-weight:800; letter-spacing:2px; margin:8px 0 2px; font-variant-numeric:tabular-nums}
-  .remain{font-size:.85rem; color:var(--muted); margin-bottom:14px}
-  .remain-bar{height:8px; border-radius:99px; background:var(--blue-100); overflow:hidden; margin:0 8px 20px}
-  .remain-bar i{display:block; height:100%; background:linear-gradient(90deg,var(--blue-700),var(--green-600)); border-radius:99px; transition:width .5s linear}
-  .call-actions{display:flex; align-items:center; justify-content:center; gap:18px}
-  .icon-btn{
-    width:54px; height:54px; border-radius:50%; border:1.5px solid var(--line); background:#fff;
-    font-size:1.3rem; cursor:pointer; display:flex; align-items:center; justify-content:center;
-    transition:background .15s;
-  }
-  .icon-btn.off{background:#fee2e2; border-color:var(--red-600)}
-  .end-btn{
-    border:none; cursor:pointer; font-family:inherit; background:var(--red-600); color:#fff;
-    width:70px; height:70px; border-radius:50%; font-size:1.7rem;
-    display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(220,38,38,.4);
-  }
-  .end-btn:active{transform:scale(.95)}
-
-  .back-btn{
-    margin-top:16px; background:#fff; border:1.5px solid var(--line); color:var(--blue-900);
-    font-family:inherit; font-weight:800; font-size:.95rem; padding:12px 26px; border-radius:14px; cursor:pointer;
-  }
-  .spinner{
-    width:44px; height:44px; margin:60px auto 12px; border-radius:50%;
-    border:4px solid var(--blue-100); border-top-color:var(--blue-700); animation:spin .9s linear infinite;
-  }
-  @keyframes spin{to{transform:rotate(360deg)}}
-
-  .invalid-box{text-align:center; padding:30px 16px}
-  .invalid-box .big{font-size:3rem; margin-bottom:8px}
-
-  /* ===== توست ===== */
-  .toast{
-    position:fixed; bottom:22px; right:50%; transform:translateX(50%);
-    background:#0f172a; color:#fff; padding:12px 20px; border-radius:14px; font-size:.9rem; font-weight:700;
-    box-shadow:0 8px 22px rgba(0,0,0,.3); opacity:0; pointer-events:none; transition:opacity .25s, bottom .25s;
-    max-width:min(92vw,480px); text-align:center; z-index:50;
-  }
-  .toast.show{opacity:1; bottom:30px}
-
-  .foot{text-align:center; font-size:.78rem; color:var(--muted); margin-top:18px; line-height:1.8}
-  [hidden]{display:none !important}
-
-  @media (max-width:360px){
-    .alerts-grid{grid-template-columns:1fr}
-    .alert-btn{flex-direction:row; min-height:56px; text-align:right; justify-content:flex-start; padding-inline:14px}
-  }
+  :root { --green:#16a34a; --green-dark:#15803d; --red:#dc2626; --ink:#111827; --muted:#6b7280; --line:#e5e7eb; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; background:#f8fafc; color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center; }
+  .wrap { width:100%; max-width:480px; padding:clamp(16px,4vw,24px); flex:1; display:flex; flex-direction:column; }
+  header { text-align:center; padding:clamp(20px,6vw,36px) 0 8px; }
+  .logo { font-weight:800; font-size:clamp(18px,5vw,22px); letter-spacing:2px; color:var(--green-dark); direction:ltr; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:clamp(20px,5vw,28px); margin-top:clamp(16px,5vw,28px); text-align:center; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+  h1 { font-size:clamp(20px,6vw,26px); margin-bottom:10px; }
+  p { color:var(--muted); font-size:clamp(14px,4vw,16px); line-height:1.8; }
+  .code { font-family:ui-monospace,SFMono-Regular,monospace; font-size:clamp(22px,7vw,30px); font-weight:700; letter-spacing:2px; direction:ltr; margin:12px auto; padding:10px 18px; background:#f1f5f9; border-radius:10px; display:inline-block; word-break:break-all; }
+  button { width:100%; padding:16px; font-size:clamp(16px,4.5vw,18px); font-weight:700; color:#fff; background:var(--green); border:0; border-radius:12px; cursor:pointer; margin-top:18px; }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  .danger { background:var(--red); margin-top:12px; }
+  .ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .timer { font-size:clamp(44px,14vw,64px); font-weight:800; direction:ltr; margin:12px 0; font-variant-numeric:tabular-nums; }
+  .pulse { width:84px; height:84px; border-radius:50%; background:var(--green); margin:20px auto; animation:pp 1.4s ease-in-out infinite; }
+  @keyframes pp { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.12);opacity:.75} }
+  .spinner { width:46px; height:46px; border:4px solid var(--line); border-top-color:var(--green); border-radius:50%; margin:24px auto; animation:sp 1s linear infinite; }
+  @keyframes sp { to{transform:rotate(360deg)} }
+  .note { font-size:13px; color:var(--muted); margin-top:14px; }
+  .err { color:var(--red); }
+  section { display:none; } section.active { display:block; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:18px 0; }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <header><div class="logo">QRMASK</div></header>
 
-  <!-- الهيدر -->
-  <header class="hero">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11"/>
-      <path d="M3 11h18v5a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1v-.6H6.2v.6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"/>
-      <circle cx="7.2" cy="13.4" r="0.6" fill="currentColor"/><circle cx="16.8" cy="13.4" r="0.6" fill="currentColor"/>
-    </svg>
-    <h1>تواصل مع صاحب السيارة</h1>
-    <p>امسحت ملصق QR على السيارة — أرسل تنبيهاً سريعاً أو اتصل عبر الإنترنت بدون الحاجة لتثبيت أي تطبيق.</p>
-    <span class="badge-demo" id="demoBadge" hidden>وضع تجريبي — اربط الخادم الخلفي ليعمل النظام فعلياً</span>
-  </header>
+  <!-- الرابط غير مكتمل -->
+  <section id="s-invalid" class="card">
+    <h1>الرابط غير مكتمل</h1>
+    <p>افتح الرابط الموجود على ملصق السيارة كما هو، فهو يحتوي على معرّف السيارة بعد <b dir="ltr">/c/</b></p>
+  </section>
 
-  <!-- التحميل -->
-  <section id="view-loading" class="card">
+  <!-- جاهز للاتصال -->
+  <section id="s-ready" class="card">
+    <h1>الاتصال بمالك السيارة</h1>
+    <div class="code" id="carCode">—</div>
+    <p>مكالمة صوتية مجهولة بدون كشف رقمك، بحد أقصى دقيقتان</p>
+    <button id="btnCall">📞 الاتصال الآن</button>
+    <p class="note">سيطلب المتصفح إذن الميكروفون — وافق للمتابعة</p>
+  </section>
+
+  <!-- جارٍ الاتصال -->
+  <section id="s-connecting" class="card">
+    <h1>جارٍ الاتصال…</h1>
     <div class="spinner"></div>
-    <p class="note" style="margin-top:0">جارٍ جلب بيانات السيارة…</p>
+    <p>يرسل الطلب إلى مالك السيارة ويتصل بالقناة</p>
   </section>
 
-  <!-- رابط غير صالح -->
-  <section id="view-invalid" class="card invalid-box" hidden>
-    <div class="big">🔗</div>
-    <h2 style="justify-content:center">الرابط غير مكتمل</h2>
-    <p class="note" style="margin-top:4px">امسح ملصق QR الموجود على زجاج السيارة بكاميرا هاتفك، وسيفتح هذا الرابط تلقائياً مع كود السيارة.</p>
-    <button class="back-btn" id="btnDemoOpen">تجربة الوضع التجريبي</button>
+  <!-- المكالمة جارية -->
+  <section id="s-call" class="card">
+    <h1>المكالمة جارية</h1>
+    <div class="pulse"></div>
+    <div class="timer" id="timer">2:00</div>
+    <p>ستنتهي المكالمة تلقائياً عند انتهاء العدّاد</p>
+    <button id="btnEnd" class="danger">إنهاء المكالمة</button>
   </section>
 
-  <!-- الشاشة الرئيسية -->
-  <section id="view-main" hidden>
-    <div class="dnd-banner" id="dndBanner" hidden>
-      ⏸ صاحب السيارة فعّل وضع «عدم الإزعاج» حالياً — يمكنك إرسال تنبيه نصي فقط، والاتصال غير متاح مؤقتاً.
-    </div>
-
-    <div class="card">
-      <div class="car-row">
-        <span class="car-model" id="carModel">—</span>
-        <span class="car-chip" id="carPlate">— — —</span>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>⚡ تنبيهات سريعة</h2>
-      <p class="note" style="margin:0 0 12px; text-align:right">اختر التنبيه المناسب — يصل فوراً كإشعار لصاحب السيارة:</p>
-      <div class="alerts-grid" id="alertsGrid"></div>
-    </div>
-
-    <div class="card">
-      <h2>📞 مكالمة صوتية</h2>
-      <button class="call-btn" id="btnCall">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
-        اتصال بصاحب السيارة
-      </button>
-      <p class="note">مكالمة صوتية مجانية عبر الإنترنت (بدون رقم هاتف) • الحد الأقصى للمكالمة: <b>دقيقتان</b></p>
-    </div>
+  <!-- انتهت -->
+  <section id="s-ended" class="card">
+    <h1>انتهت المكالمة</h1>
+    <p id="endReason">شكراً لك</p>
+    <button id="btnAgain">إعادة الاتصال</button>
   </section>
 
-  <!-- شاشة المكالمة -->
-  <section id="view-call" class="card call-card" hidden>
-    <div class="pulse-avatar" id="callAvatar">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-3.3 0-8 1.7-8 5v1.5h16V19c0-3.3-4.7-5-8-5z"/></svg>
-    </div>
-    <div class="call-status" id="callStatus">جارٍ التحضير…</div>
-    <div class="call-timer" id="callTimer">0:00</div>
-    <div class="remain" id="callRemain">الحد الأقصى: دقيقتان</div>
-    <div class="remain-bar"><i id="remainFill" style="width:100%"></i></div>
-    <div class="call-actions">
-      <button class="icon-btn" id="btnMute" title="كتم الميكروفون" aria-label="كتم الميكروفون">🎙️</button>
-      <button class="end-btn" id="btnEnd" title="إنهاء المكالمة" aria-label="إنهاء المكالمة">✕</button>
-      <button class="icon-btn" id="btnSpeaker" title="سماعة / مكبر الصوت" aria-label="تبديل السماعة">🔊</button>
-    </div>
+  <!-- خطأ -->
+  <section id="s-error" class="card">
+    <h1 class="err" id="errTitle">تعذر إتمام الاتصال</h1>
+    <p id="errMsg"></p>
+    <button id="btnRetry" class="ghost">إعادة المحاولة</button>
   </section>
 
-  <!-- نهاية المكالمة -->
-  <section id="view-ended" class="card invalid-box" hidden>
-    <div class="big" id="endedIcon">✅</div>
-    <h2 style="justify-content:center" id="endedTitle">انتهت المكالمة</h2>
-    <p class="note" id="endedReason" style="margin-top:4px"></p>
-    <p class="note">شكراً لاستخدامك الملصق — رسالتك أو مكالمتك وصلت لصاحب السيارة بدون كشف أي رقم هاتف.</p>
-    <button class="back-btn" id="btnBack">رجوع للصفحة الرئيسية</button>
-  </section>
-
-  <footer class="foot">
-    🔒 رقم صاحب السيارة محفظي بالكامل — المكالمة صوتية عبر الإنترنت (VoIP / WebRTC) بمدة قصوى دقيقتان.<br>
-    مدعوم بتقنية Agora Voice SDK
-  </footer>
+  <footer>اتصال عبر الإنترنت — لا يتم مشاركة رقمك مع أي طرف</footer>
 </div>
 
-<div class="toast" id="toast" role="status"></div>
-
+<script src="https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.24.10/AgoraRTC_N-production.js"></script>
 <script>
-'use strict';
+if (typeof AgoraRTC === "undefined") {
+  document.write('<script src="https://unpkg.com/agora-rtc-sdk-ng@4.24.10/AgoraRTC_N-production.js"><\/script>');
+}
+</script>
+<script>
+/* ================= الإعدادات ================= */
+var API = "https://mwcadlrccbqdhbzveqyw.supabase.co/functions/v1/api/call";
 
-/* ================== الإعدادات ================== */
-const CFG = {
-  // بعد نشر الخادم الخلفي ضع عنوانه هنا، مثال: 'https://api.yourdomain.com'
-  // اتركه فارغاً ليعمل الصفحة في "الوضع التجريبي" بدون خادم.
-  BACKEND_URL: 'https://mwcadlrccbqdhbzveqyw.supabase.co/functions/v1/api',
-  AGORA_WEB_SDK: 'https://download.agora.io/sdk/web/AgoraRTC-N-4.18.0.js',
-  MAX_CALL_SECONDS: 120,          // حد أقصى للمكالمة: دقيقتان
-  RING_TIMEOUT_SECONDS: 45,       // مهلة انتظار الرد قبل الإلغاء
-  ALERT_COOLDOWN_SECONDS: 30,     // فترة تهدئة بين كل تنبيه ونظيره
-  MAX_CALLS_PER_WINDOW: 3,        // منع تكرار الاتصال من نفس المتصفح
-  CALL_WINDOW_MINUTES: 10
-};
+/* ================= عناصر الواجهة ================= */
+function $(id){ return document.getElementById(id); }
+var screens = ["s-invalid","s-ready","s-connecting","s-call","s-ended","s-error"];
+function show(id){ screens.forEach(function(s){ $(s).classList.toggle("active", s===id); }); }
 
-/* التنبيهات الجاهزة — نفس مفاتيح الخادم الخلفي ALERT_TYPES */
-const ALERTS = [
-  {type:'ROAD_BLOCK',  icon:'🚧', text:'سيارتك تغلق الطريق'},
-  {type:'LIGHTS_ON',   icon:'💡', text:'أضواء السيارة مضاءة'},
-  {type:'WINDOW_OPEN', icon:'🪟', text:'نافذة السيارة مفتوحة'},
-  {type:'WAITING',     icon:'🙋', text:'هناك شخص ينتظرك بجانب السيارة'},
-  {type:'TOWING',      icon:'🚛', text:'سيارتك على وشك أن تُسحب'},
-  {type:'BUMP',        icon:'💥', text:'حدث تصادم بسيط بسيارتك'}
-];
+/* ================= قراءة رمز السيارة من الرابط: /c/CODE أو ?c=CODE ================= */
+var mPath = location.pathname.match(/\/c\/([^\/?#]+)/);
+var carCode = mPath ? decodeURIComponent(mPath[1]) : new URLSearchParams(location.search).get("c");
+if (carCode) carCode = carCode.trim();
+var valid = carCode && /^[A-Za-z0-9_-]{1,64}$/.test(carCode);
 
-const DEMO_CAR = {vehicle:'هيونداي إلنترا 2022 • فضية', plate:'س ر د 1234', dnd:false};
+/* ================= حالة المكالمة ================= */
+var client=null, mic=null, tick=null, remain=0, inCall=false;
 
-/* ================== أدوات عامة ================== */
-const $ = id => document.getElementById(id);
-const DEMO = !CFG.BACKEND_URL;
-let carCode = null;
-let carInfo = null;
-let alertCooldown = {};   // type -> timestamp
+function fmt(sec){ var m=Math.floor(sec/60), s=sec%60; return m+":"+(s<10?"0":"")+s; }
+function stopTimer(){ if(tick){ clearInterval(tick); tick=null; } }
 
-function showView(name){
-  ['loading','invalid','main','call','ended'].forEach(v => {
-    const el = $('view-' + v); if (el) el.hidden = (v !== name);
+async function leaveAgora(){
+  stopTimer();
+  try{ if(client){ await client.leave(); } }catch(e){}
+  try{ if(mic){ mic.close(); } }catch(e){}
+  client=null; mic=null;
+}
+
+function endCall(reason){
+  inCall = false;
+  leaveAgora();
+  $("endReason").textContent = reason || "انتهت المكالمة";
+  show("s-ended");
+}
+
+/* ================= Agora ================= */
+async function joinAgora(cfg){
+  if (typeof AgoraRTC === "undefined") throw new Error("SDK_MISSING");
+  client = AgoraRTC.createClient({ mode:"rtc", codec:"vp8" });
+  client.on("user-published", async function(user, mediaType){
+    try{
+      if (mediaType === "audio"){
+        await client.subscribe(user, mediaType);
+        if (user.audioTrack) user.audioTrack.play();
+      }
+    }catch(e){ console.error(e); }
   });
-}
-
-let toastTimer = null;
-function toast(msg){
-  const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
-}
-
-function fmt(sec){
-  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
-  return m + ':' + String(s).padStart(2, '0');
-}
-
-/* معرّف ثابت للمتصفح — يُستخدم لمنع التكرار ولقوائم الحظر (بدون أي بيانات شخصية) */
-function deviceId(){
-  let id = localStorage.getItem('qr_device_id');
-  if (!id){
-    id = 'd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-    localStorage.setItem('qr_device_id', id);
-  }
-  return id;
-}
-
-async function api(path, opts = {}){
-  const res = await fetch(CFG.BACKEND_URL.replace(/\/$/, '') + path, {
-    method: opts.method || 'GET',
-    headers: {'Content-Type': 'application/json'},
-    body: opts.body ? JSON.stringify(opts.body) : undefined
+  client.on("connection-state-change", function(state){
+    if (state === "DISCONNECTED" && inCall){ endCall("انقطع الاتصال"); }
   });
-  const data = await res.json().catch(() => ({ok:false, code:'BAD_RESPONSE'}));
-  if (!res.ok){
-    const e = new Error(data.message || 'حدث خطأ، حاول مرة أخرى');
-    e.code = data.code; e.data = data; throw e;
-  }
-  return data;
+  await client.setClientRole("host");
+  mic = await AgoraRTC.createMicrophoneAudioTrack();
+  await client.join(cfg.appId, cfg.channel, cfg.token, cfg.uid);
+  await client.publish([mic]);
 }
 
-/* ================== التحميل الأولي ================== */
-async function loadCar(){
-  showView('loading');
-  if (DEMO){
-    await new Promise(r => setTimeout(r, 500));
-    carInfo = {...DEMO_CAR};
-  } else {
-    try {
-      carInfo = await api('/api/cars/' + encodeURIComponent(carCode) + '/public');
-    } catch(e){
-      showView('invalid');
-      $('btnDemoOpen').hidden = true;
-      $('view-invalid').querySelector('h2').textContent = 'تعذّر الوصول للخادم';
-      $('view-invalid').querySelector('p').textContent = 'تحقق من اتصالك بالإنترنت وحاول تحديث الصفحة.';
-      return;
-    }
-    if (!carInfo || !carInfo.ok){
-      showView('invalid');
-      $('btnDemoOpen').hidden = true;
-      $('view-invalid').querySelector('h2').textContent = 'كود غير معروف';
-      $('view-invalid').querySelector('p').textContent = 'هذا الملصق غير مسجّل في النظام أو تم إلغاؤه.';
-      return;
-    }
-  }
-  renderMain();
-}
-
-function renderMain(){
-  $('carModel').textContent = carInfo.vehicle || 'سيارة مسجّلة في النظام';
-  $('carPlate').textContent = carInfo.plate || (carCode === 'DEMO123' ? DEMO_CAR.plate : '—');
-  if (carInfo.dnd){
-    $('dndBanner').hidden = false;
-    $('btnCall').disabled = true;
-  }
-  buildAlertButtons();
-  showView('main');
-}
-
-/* ================== التنبيهات السريعة ================== */
-function buildAlertButtons(){
-  const grid = $('alertsGrid');
-  grid.innerHTML = '';
-  ALERTS.forEach(a => {
-    const b = document.createElement('button');
-    b.className = 'alert-btn';
-    b.type = 'button';
-    b.innerHTML = '<span class="ic">' + a.icon + '</span><span>' + a.text + '</span>';
-    b.addEventListener('click', () => sendAlert(b, a));
-    grid.appendChild(b);
-  });
-}
-
-async function sendAlert(btn, a){
-  const now = Date.now();
-  const last = alertCooldown[a.type] || 0;
-  if (now - last < CFG.ALERT_COOLDOWN_SECONDS * 1000){
-    toast('انتظر ' + Math.ceil((CFG.ALERT_COOLDOWN_SECONDS * 1000 - (now - last)) / 1000) + ' ثانية قبل إعادة نفس التنبيه');
+/* ================= طلب المكالمة ================= */
+async function startCall(){
+  show("s-connecting");
+  var data;
+  try{
+    var res = await fetch(API, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ carId: carCode })
+    });
+    try{ data = await res.json(); }catch(e){ data = { ok:false, message:"استجابة غير متوقعة من الخادم ("+res.status+")" }; }
+  }catch(e){
+    showErr("تعذر الوصول للخادم", "تحقق من اتصالك بالإنترنت ثم أعد المحاولة");
     return;
   }
-  try {
-    if (DEMO){
-      await new Promise(r => setTimeout(r, 600));
-    } else {
-      await api('/api/alert', {method:'POST', body:{carCode, alertType:a.type, deviceId:deviceId()}});
+  if (data.ok){
+    try{
+      await joinAgora(data);
+      inCall = true;
+      remain = data.expiresIn || 120;
+      $("timer").textContent = fmt(remain);
+      show("s-call");
+      tick = setInterval(function(){
+        remain--;
+        if (remain <= 0){ endCall("انتهت المدة المسموحة للمكالمة"); return; }
+        $("timer").textContent = fmt(remain);
+      }, 1000);
+    }catch(e){
+      await leaveAgora();
+      if (e && /PERMISSION|NotAllowed/i.test(String((e&&e.message)||e))) showErr("تعذر تشغيل الميكروفون", "امنح إذن الميكروفون للمتصفح ثم أعد المحاولة");
+      else showErr("تعذر بدء المكالمة", "تأكد أنك تستخدم متصفحاً حديثاً عبر اتصال آمن (https) ثم أعد المحاولة");
     }
-    alertCooldown[a.type] = now;
-    btn.classList.add('sent');
-    btn.querySelector('.ic').textContent = '✓';
-    toast('✓ أُرسل التنبيه: ' + a.text + ' — وصل إشعار صاحب السيارة');
-    setTimeout(() => {
-      btn.classList.remove('sent');
-      btn.querySelector('.ic').textContent = a.icon;
-    }, 6000);
-  } catch(e){
-    toast(e.code === 'RATE_LIMITED' ? 'أرسلت تنبيهات كثيرة — انتظر قليلاً ثم حاول' : (e.message || 'تعذّر إرسال التنبيه'));
+    return;
   }
+  var err = data.error || "UNKNOWN";
+  if (err === "CAR_NOT_FOUND") showErr("الملصق غير مسجّل", "تأكد من مسح الملصق الصحيح، أو تواصل مع مالك السيارة بطريقة أخرى");
+  else if (err === "CAR_BLOCKED") showErr("السيارة غير متاحة", "مالك السيارة أوقف استقبال المكالمات مؤقتاً");
+  else if (err === "RATE_LIMITED") rateLimitCountdown(data.retryAfter || 120);
+  else showErr("تعذر إتمام الاتصال", data.message || "حدث خطأ غير متوقع، أعد المحاولة");
 }
 
-/* ================== الاتصال الصوتي ================== */
-let client = null, localTrack = null, speakerOn = true;
-let connected = false, endedByUs = false;
-let callInfo = null, ringTimer = null, capTimer = null, tickTimer = null;
-let elapsed = 0, maxSeconds = CFG.MAX_CALL_SECONDS;
-
-let agoraLoader = null;
-function loadAgora(){
-  if (window.AgoraRTC) return Promise.resolve();
-  if (!agoraLoader){
-    agoraLoader = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = CFG.AGORA_WEB_SDK;
-      s.onload = resolve;
-      s.onerror = () => { agoraLoader = null; reject(new Error('تعذّر تحميل مكوّن الاتصال الصوتي')); };
-      document.head.appendChild(s);
-    });
-  }
-  return agoraLoader;
-}
-
-/* منع تكرار الاتصال من نفس المتصفح (طبقة محلية فوق حماية الخادم) */
-function localRateGuard(){
-  const now = Date.now();
-  let log = [];
-  try { log = JSON.parse(localStorage.getItem('qr_calls') || '[]'); } catch(e){}
-  log = log.filter(t => now - t < CFG.CALL_WINDOW_MINUTES * 60 * 1000);
-  if (log.length >= CFG.MAX_CALLS_PER_WINDOW){
-    const waitMin = Math.ceil((CFG.CALL_WINDOW_MINUTES * 60 * 1000 - (now - log[0])) / 60000);
-    showEnded('⏳', 'محاولات كثيرة', 'تجاوزت عدد المحاولات المسموح خلال ' + CFG.CALL_WINDOW_MINUTES + ' دقائق. حاول بعد ' + waitMin + ' دقيقة تقريباً.');
-    return false;
-  }
-  log.push(now);
-  localStorage.setItem('qr_calls', JSON.stringify(log));
-  return true;
-}
-
-async function startCall(){
-  if (!localRateGuard()) return;
-  endedByUs = false; connected = false; elapsed = 0; callInfo = null;
-  maxSeconds = CFG.MAX_CALL_SECONDS;
-  $('remainFill').style.width = '100%';
-  $('callTimer').textContent = '0:00';
-  $('callAvatar').classList.remove('connected');
-  $('btnMute').classList.remove('off');
-  $('btnMute').textContent = '🎙️';
-  setCallStatus('جارٍ تحضير المكالمة…');
-  $('callRemain').textContent = 'الحد الأقصى: دقيقتان';
-  showView('call');
-
-  try {
-    if (DEMO){ await demoCall(); return; }
-
-    const data = await api('/api/calls', {method:'POST', body:{carCode, deviceId:deviceId()}});
-    callInfo = data;
-    maxSeconds = Number(data.maxSeconds) || CFG.MAX_CALL_SECONDS;
-    /* استجابة بدون توكن = إسقاط صامت لمتصفح محجوب: رنين شكلي ثم «لم يتم الرد» */
-    if (!data.token){
-      setCallStatus('جارٍ الرنين… انتظر رد صاحب السيارة');
-      await new Promise(r => setTimeout(r, 12000));
-      if (!endedByUs) endCall('لم يتم الرد — ربما صاحب السيارة غير متاح حالياً. جرّب إرسال تنبيه نصي.', '🔕');
-      return;
-    }
-    await loadAgora();
-    setCallStatus('جارٍ الرنين… انتظر رد صاحب السيارة');
-    client = AgoraRTC.createClient({mode:'rtc', codec:'vp8'});
-    wireClientEvents(client);
-    await client.join(data.appId, data.channel, data.token, Number(data.uid));
-    try {
-      [localTrack] = await AgoraRTC.createMicrophoneAudioTrack();
-      await client.publish([localTrack]);
-    } catch(err){
-      endCall('لم يُسمح بالوصول إلى الميكروفون — اسمح بالوصول ثم حاول مرة أخرى');
-      return;
-    }
-    startRingTimeout();
-  } catch(e){
-    if (e.code === 'DND_MODE'){
-      endCall('صاحب السيارة في وضع «عدم الإزعاج» — جرّب إرسال تنبيه نصي بدلاً من المكالمة', '⏸');
-    } else if (e.code === 'RATE_LIMITED'){
-      endCall('محاولات كثيرة خلال وقت قصير — انتظر ثم حاول مرة أخرى', '⏳');
-    } else if (e.code === 'CAR_NOT_FOUND'){
-      endCall('الملصق غير مسجّل في النظام', '❓');
-    } else if (e.code === 'OWNER_UNREACHABLE'){
-      endCall(e.message || 'لم يصل الرنين لصاحب السيارة — حاول لاحقاً أو أرسل تنبيهاً نصياً', '🔕');
-    } else {
-      endCall(e.message || 'تعذّر بدء المكالمة — تحقق من الإنترنت وحاول مجدداً', '⚠️');
-    }
-  }
-}
-
-async function demoCall(){
-  setCallStatus('جارٍ الرنين… (وضع تجريبي)');
-  await new Promise(r => setTimeout(r, 2500));
-  if (endedByUs) return;
-  onConnected(true);
-}
-
-function setCallStatus(text){
-  $('callStatus').textContent = text;
-}
-
-function startRingTimeout(){
-  ringTimer = setTimeout(() => {
-    if (!connected) endCall('لم يتم الرد — ربما صاحب السيارة غير متاح حالياً. جرّب إرسال تنبيه نصي.', '🔕');
-  }, CFG.RING_TIMEOUT_SECONDS * 1000);
-}
-
-function wireClientEvents(c){
-  c.on('user-published', async (user, mediaType) => {
-    if (mediaType !== 'audio') return;
-    try {
-      await c.subscribe(user, mediaType);
-      if (user.audioTrack) user.audioTrack.play();
-      onConnected(false);
-    } catch(e){ /* تجاهل */ }
-  });
-  c.on('user-left', () => {
-    if (!endedByUs) endCall('انتهت المكالمة — غادر الطرف الآخر', '✅');
-  });
-  c.on('connection-state-change', (cur) => {
-    if (cur === 'DISCONNECTED' && !endedByUs) endCall('انقطع الاتصال بالشبكة', '⚠️');
-  });
-  c.on('token-privilege-will-expire', () => { /* حد المكالمة يقترب */ });
-  c.on('token-privilege-did-expire', () => {
-    if (!endedByUs) endCall('انتهى الحد الأقصى للمكالمة (دقيقتان)', '⏱');
-  });
-}
-
-function onConnected(demo){
-  if (connected) return;
-  connected = true;
-  clearTimeout(ringTimer);
-  $('callAvatar').classList.add('connected');
-  setCallStatus(demo ? 'متصل ✓ (وضع تجريبي)' : 'متصل ✓');
-  tickTimer = setInterval(() => {
-    elapsed++;
-    const remain = Math.max(0, maxSeconds - elapsed);
-    $('callTimer').textContent = fmt(elapsed);
-    $('remainFill').style.width = (remain / maxSeconds * 100) + '%';
-    if (remain <= 30) $('callRemain').textContent = 'ستنتهي المكالمة تلقائياً بعد ' + remain + ' ثانية';
-    if (remain <= 0) endCall('انتهى الحد الأقصى للمكالمة (دقيقتان)', '⏱');
+function rateLimitCountdown(sec){
+  var left = sec;
+  $("errTitle").textContent = "محاولة متكررة";
+  $("errMsg").textContent = "يمكنك الاتصال مرة أخرى بعد " + left + " ثانية";
+  $("btnRetry").disabled = true;
+  show("s-error");
+  var cd = setInterval(function(){
+    left--;
+    if (left <= 0){ clearInterval(cd); $("errMsg").textContent = "يمكنك المحاولة الآن"; $("btnRetry").disabled = false; }
+    else $("errMsg").textContent = "يمكنك الاتصال مرة أخرى بعد " + left + " ثانية";
   }, 1000);
 }
 
-async function endCall(reason, icon){
-  if (endedByUs) return;
-  endedByUs = true;
-  connected = false;
-  clearTimeout(ringTimer); clearInterval(tickTimer);
-  try { if (localTrack){ localTrack.close(); localTrack = null; } } catch(e){}
-  try { if (client){ await client.leave(); client = null; } } catch(e){}
-  if (DEMO && !connected && !reason) return; // إلغاء أثناء الرنين التجريبي
-  showEnded(icon || '✅', 'انتهت المكالمة', reason || '');
-  if (callInfo && callInfo.callId && !DEMO){
-    api('/api/calls/' + callInfo.callId + '/end', {method:'POST', body:{deviceId:deviceId()}}).catch(() => {});
-  }
+function showErr(title, msg){
+  $("errTitle").textContent = title;
+  $("errMsg").textContent = msg;
+  $("btnRetry").disabled = false;
+  show("s-error");
 }
 
-function showEnded(icon, title, reason){
-  $('endedIcon').textContent = icon;
-  $('endedTitle').textContent = title;
-  $('endedReason').textContent = reason;
-  showView('ended');
+/* ================= الأزرار ================= */
+$("btnCall").addEventListener("click", startCall);
+$("btnRetry").addEventListener("click", startCall);
+$("btnAgain").addEventListener("click", startCall);
+$("btnEnd").addEventListener("click", function(){ endCall("أنهيتَ المكالمة"); });
+
+/* ================= الإقلاع ================= */
+if (!valid){
+  show("s-invalid");
+} else {
+  $("carCode").textContent = carCode;
+  show("s-ready");
 }
-
-/* ================== أزرار شاشة المكالمة ================== */
-$('btnMute').addEventListener('click', () => {
-  const btn = $('btnMute');
-  if (!localTrack){ btn.classList.toggle('off'); return; }
-  const willMute = btn.textContent === '🎙️';
-  try { localTrack.setEnabled(!willMute); } catch(e){}
-  btn.classList.toggle('off', willMute);
-  btn.textContent = willMute ? '🔇' : '🎙️';
-  toast(willMute ? 'تم كتم الميكروفون' : 'تم إلغاء الكتم');
-});
-
-$('btnSpeaker').addEventListener('click', () => {
-  speakerOn = !speakerOn;
-  const btn = $('btnSpeaker');
-  btn.textContent = speakerOn ? '🔊' : '📢';
-  btn.classList.toggle('off', !speakerOn);
-  if (window.AgoraRTC && client && client.remoteUsers){
-    client.remoteUsers.forEach(u => { if (u.audioTrack) u.audioTrack.setPlaybackVolume(speakerOn ? 100 : 30); });
-  }
-  toast(speakerOn ? 'مكبر الصوت' : 'سماعة الهاتف');
-});
-
-$('btnEnd').addEventListener('click', () => endCall('أنهيت المكالمة بنفسك', '✅'));
-$('btnBack').addEventListener('click', () => { renderMain(); showView('main'); });
-$('btnCall').addEventListener('click', startCall);
-
-/* مغادرة الصفحة أثناء المكالمة → إنهاء نظيف */
-window.addEventListener('pagehide', () => {
-  endedByUs = true;
-  try { if (localTrack) localTrack.close(); } catch(e){}
-  try { if (client) client.leave(); } catch(e){}
-});
-
-/* ================== الإقلاع ================== */
-function init(){
-  $('demoBadge').hidden = !DEMO;
-  /* صيغة رابط QR: /c/<CODE> — وصيغة الاستعلام القديمة ?c=<CODE> */
-  const mPath = location.pathname.match(/\/c\/([^\/?#]+)/);
-  carCode = mPath ? decodeURIComponent(mPath[1]) : new URLSearchParams(location.search).get('c');
-  if (!carCode){
-    showView('invalid');
-    $('btnDemoOpen').hidden = !DEMO;
-    return;
-  }
-  loadCar();
-}
-
-$('btnDemoOpen').addEventListener('click', () => {
-  carCode = 'DEMO123';
-  loadCar();
-});
-
-init();
 </script>
 </body>
-</html>
+</html> 
