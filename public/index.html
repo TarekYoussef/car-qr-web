@@ -3,41 +3,126 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>الاتصال بمالك السيارة</title>
+<title>QRMASK — الاتصال بمالك السيارة</title>
 <style>
-  :root { --green:#16a34a; --green-dark:#15803d; --red:#dc2626; --ink:#111827; --muted:#6b7280; --line:#e5e7eb; }
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; background:#f8fafc; color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center; }
-  .wrap { width:100%; max-width:480px; padding:clamp(16px,4vw,24px); flex:1; display:flex; flex-direction:column; }
-  header { text-align:center; padding:clamp(20px,6vw,36px) 0 8px; }
-  .logo { font-weight:800; font-size:clamp(18px,5vw,22px); letter-spacing:2px; color:var(--green-dark); direction:ltr; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:clamp(20px,5vw,28px); margin-top:clamp(16px,5vw,28px); text-align:center; box-shadow:0 1px 3px rgba(0,0,0,.05); }
-  h1 { font-size:clamp(20px,6vw,26px); margin-bottom:10px; }
-  p { color:var(--muted); font-size:clamp(14px,4vw,16px); line-height:1.8; }
-  .code { font-family:ui-monospace,SFMono-Regular,monospace; font-size:clamp(22px,7vw,30px); font-weight:700; letter-spacing:2px; direction:ltr; margin:12px auto; padding:10px 18px; background:#f1f5f9; border-radius:10px; display:inline-block; word-break:break-all; }
-  button { width:100%; padding:16px; font-size:clamp(16px,4.5vw,18px); font-weight:700; color:#fff; background:var(--green); border:0; border-radius:12px; cursor:pointer; margin-top:18px; }
-  button:disabled { opacity:.55; cursor:not-allowed; }
-  .danger { background:var(--red); margin-top:12px; }
-  .ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
-  .timer { font-size:clamp(44px,14vw,64px); font-weight:800; direction:ltr; margin:12px 0; font-variant-numeric:tabular-nums; }
-  .pulse { width:84px; height:84px; border-radius:50%; background:var(--green); margin:20px auto; animation:pp 1.4s ease-in-out infinite; }
-  @keyframes pp { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.12);opacity:.75} }
-  .spinner { width:46px; height:46px; border:4px solid var(--line); border-top-color:var(--green); border-radius:50%; margin:24px auto; animation:sp 1s linear infinite; }
-  @keyframes sp { to{transform:rotate(360deg)} }
-  .note { font-size:13px; color:var(--muted); margin-top:14px; }
-  .err { color:var(--red); }
-  section { display:none; } section.active { display:block; }
-  footer { text-align:center; color:var(--muted); font-size:12px; padding:18px 0; }
+  :root{
+    --green:#22c55e; --green2:#16a34a; --red:#ef4444; --red2:#dc2626;
+    --ink:#e6eefc; --muted:#93a5c4; --line:#22314e; --card1:#111a2d; --card2:#0d1524;
+    --chipbg:#15223a; --inputbg:#0e1830;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+    color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    background:#0a0f1c;
+    background-image:radial-gradient(900px 480px at 50% -120px,#1b2d52 0%,transparent 60%),
+                     radial-gradient(700px 420px at 100% 110%,#122619 0%,transparent 55%);
+    background-attachment:fixed;
+  }
+  .wrap{ width:100%; max-width:480px; padding:clamp(16px,4vw,24px); flex:1; display:flex; flex-direction:column; }
+  header{ display:flex; align-items:center; justify-content:space-between; padding:clamp(18px,5vw,30px) 0 6px; }
+  .logo{ font-weight:800; font-size:clamp(18px,5vw,22px); letter-spacing:3px; direction:ltr;
+         background:linear-gradient(90deg,#4ade80,#22d3ee); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .headlink{ color:var(--muted); font-size:13px; text-decoration:none; border:1px solid var(--line); padding:7px 12px; border-radius:999px; }
+  .headlink:active{ background:var(--chipbg); }
+
+  .card{
+    background:linear-gradient(180deg,var(--card1) 0%,var(--card2) 100%);
+    border:1px solid var(--line); border-radius:20px;
+    padding:clamp(20px,5vw,28px); margin-top:clamp(14px,4vw,22px);
+    text-align:center; box-shadow:0 12px 40px rgba(0,0,0,.45);
+  }
+  h1{ font-size:clamp(20px,6vw,26px); margin-bottom:10px; }
+  p{ color:var(--muted); font-size:clamp(14px,4vw,15.5px); line-height:1.9; }
+  .code{
+    font-family:ui-monospace,SFMono-Regular,monospace; font-size:clamp(22px,7vw,30px); font-weight:700;
+    letter-spacing:3px; direction:ltr; margin:12px auto; padding:10px 18px; display:inline-block;
+    background:var(--inputbg); border:1px solid var(--line); border-radius:12px; color:#7ee2a8; word-break:break-all;
+  }
+
+  button, a.btn{
+    display:block; width:100%; padding:15px 16px; font-size:clamp(15px,4.2vw,17px); font-weight:700;
+    color:#04140b; background:linear-gradient(180deg,#34d27b,#1fae5f);
+    border:0; border-radius:14px; cursor:pointer; margin-top:16px; text-decoration:none; text-align:center;
+    font-family:inherit;
+  }
+  button:active, a.btn:active{ transform:scale(.985); }
+  button:disabled{ opacity:.5; cursor:not-allowed; }
+  .danger{ background:linear-gradient(180deg,#f87171,#dc2626); color:#fff; margin-top:12px; }
+  button.ghost, a.ghost.btn{ background:var(--chipbg); color:var(--ink); border:1px solid var(--line); margin-top:12px; }
+  .err{ color:#fca5a5; }
+
+  .timer{ font-size:clamp(44px,14vw,64px); font-weight:800; direction:ltr; margin:10px 0; font-variant-numeric:tabular-nums; }
+  .status{ display:inline-block; font-size:13.5px; color:#9fe8bd; background:#10281c; border:1px solid #1e5a38;
+           padding:8px 14px; border-radius:999px; margin-top:4px; }
+  .pulse{ width:78px; height:78px; border-radius:50%; background:radial-gradient(circle,#34d27b 0%,#16a34a 70%);
+          margin:18px auto 6px; animation:pp 1.4s ease-in-out infinite; box-shadow:0 0 0 0 rgba(52,210,123,.45); }
+  @keyframes pp{ 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.1);opacity:.8} }
+  .spinner{ width:44px; height:44px; border:4px solid var(--line); border-top-color:var(--green); border-radius:50%;
+            margin:22px auto; animation:sp 1s linear infinite; }
+  @keyframes sp{ to{ transform:rotate(360deg); } }
+  .note{ font-size:13px; color:var(--muted); margin-top:12px; }
+
+  .msglog{ margin-top:14px; text-align:start; max-height:180px; overflow-y:auto; display:flex;
+           flex-direction:column; gap:8px; padding:4px 2px; }
+  .bub{ max-width:88%; padding:9px 13px; border-radius:14px; font-size:14px; line-height:1.7; word-break:break-word; }
+  .bub.owner{ align-self:flex-start; background:var(--chipbg); border:1px solid var(--line); color:var(--ink); }
+  .bub.me{ align-self:flex-end; background:#12331f; border:1px solid #1e5a38; color:#c9f7dd; }
+  .bub.sys{ align-self:center; background:transparent; color:var(--muted); font-size:12.5px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:14px; }
+  .chip{ width:auto; padding:9px 13px; font-size:13.5px; font-weight:600; margin:0; border-radius:999px;
+         background:var(--chipbg); color:#cfe0ff; border:1px solid #2a3c5f; }
+  .sendrow{ display:flex; gap:8px; margin-top:12px; }
+  .sendrow input{ flex:1; min-width:0; background:var(--inputbg); border:1px solid var(--line); border-radius:12px;
+                  padding:12px; color:var(--ink); font-size:15px; font-family:inherit; }
+  .sendrow input:focus{ outline:none; border-color:#2f6b45; }
+  .sendrow button{ width:auto; margin:0; padding:12px 20px; }
+  .ctrls{ display:flex; gap:8px; margin-top:14px; }
+  .ctrl{ flex:1; margin:0; padding:12px 8px; font-size:13.5px; font-weight:600;
+         background:var(--chipbg); color:var(--ink); border:1px solid var(--line); border-radius:12px; }
+  .ctrl.on{ background:#1d3a28; border-color:#2f6b45; color:#9ff0bd; }
+
+  .feat{ display:flex; flex-direction:column; gap:8px; margin:16px 0 4px; text-align:start; }
+  .feat div{ background:var(--chipbg); border:1px solid var(--line); border-radius:12px; padding:11px 14px; font-size:14px; color:var(--ink); }
+  .steps{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px; }
+  .steps div{ background:var(--inputbg); border:1px solid var(--line); border-radius:12px; padding:12px 6px; font-size:12.5px; color:var(--muted); line-height:1.7; }
+  .steps b{ display:block; color:#7ee2a8; font-size:16px; margin-bottom:4px; }
+
+  section{ display:none; } section.active{ display:block; }
+  footer{ text-align:center; color:var(--muted); font-size:12px; padding:18px 0; line-height:1.8; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><div class="logo">QRMASK</div></header>
+  <header>
+    <div class="logo">QRMASK</div>
+    <a class="headlink" href="/">الصفحة الرئيسية</a>
+  </header>
+
+  <!-- الرئيسية: تعريف بالتطبيق والتحميل -->
+  <section id="s-root" class="card">
+    <h1>ملصق ذكي لسيارتك</h1>
+    <p>ملصق QR يوضع على زجاج السيارة: من يحتاجك يمسح الرمز فيتصل بك <b>صوتياً وبدون أن يرى رقمك</b>، والمكالمة لا تتجاوز دقيقتين.</p>
+    <div class="feat">
+      <div>🔒 رقمك مخفي تماماً — اتصال مباشر عبر الإنترنت</div>
+      <div>⏱️ حد أقصى دقيقتان لكل مكالمة تلقائياً</div>
+      <div>💬 رسائل سريعة نصية أثناء الاتصال</div>
+      <div>🚫 يمكنك إيقاف استقبال المكالمات في أي وقت</div>
+    </div>
+    <a class="btn" id="btnDl" href="app-debug.apk" download>⬇️ تحميل تطبيق المالك (Android)</a>
+    <p class="note">ملف APK — أثناء التثبيت اسمح بـ«التثبيت من مصادر غير معروفة».<br>التطبيق مخصص لمالك السيارة لاستقبال المكالمات.</p>
+    <div class="steps">
+      <div><b>1</b>المار يمسح الملصق</div>
+      <div><b>2</b>يصلرك مكالمة مجهولة</div>
+      <div><b>3</b>تتحدثان وتنتهي تلقائياً</div>
+    </div>
+  </section>
 
   <!-- الرابط غير مكتمل -->
   <section id="s-invalid" class="card">
     <h1>الرابط غير مكتمل</h1>
     <p>افتح الرابط الموجود على ملصق السيارة كما هو، فهو يحتوي على معرّف السيارة بعد <b dir="ltr">/c/</b></p>
+    <a class="ghost btn" href="/">ما هو QRMASK؟ — تعريف بالتطبيق</a>
   </section>
 
   <!-- جاهز للاتصال -->
@@ -47,6 +132,7 @@
     <p>مكالمة صوتية مجهولة بدون كشف رقمك، بحد أقصى دقيقتان</p>
     <button id="btnCall">📞 الاتصال الآن</button>
     <p class="note">سيطلب المتصفح إذن الميكروفون — وافق للمتابعة</p>
+    <a class="ghost btn" href="/">هل أنت مالك سيارة؟ تعريف بالتطبيق والتحميل</a>
   </section>
 
   <!-- جارٍ الاتصال -->
@@ -60,8 +146,22 @@
   <section id="s-call" class="card">
     <h1>المكالمة جارية</h1>
     <div class="pulse"></div>
+    <div class="status" id="callStatus">بانتظار انضمام مالك السيارة…</div>
     <div class="timer" id="timer">2:00</div>
-    <p>ستنتهي المكالمة تلقائياً عند انتهاء العدّاد</p>
+
+    <div class="msglog" id="msgLog"></div>
+
+    <p class="note" style="margin-top:14px">رسائل سريعة تصل لهاتف مالك السيارة فوراً</p>
+    <div class="chips" id="chips"></div>
+    <div class="sendrow">
+      <input id="quickInput" type="text" maxlength="120" placeholder="اكتب رسالة…">
+      <button id="btnSend">إرسال</button>
+    </div>
+
+    <div class="ctrls">
+      <button class="ctrl" id="btnMute">كتم الميكروفون</button>
+      <button class="ctrl" id="btnSpeaker">مكبّر الصوت</button>
+    </div>
     <button id="btnEnd" class="danger">إنهاء المكالمة</button>
   </section>
 
@@ -70,6 +170,7 @@
     <h1>انتهت المكالمة</h1>
     <p id="endReason">شكراً لك</p>
     <button id="btnAgain">إعادة الاتصال</button>
+    <a class="ghost btn" href="/">تعريف بالتطبيق والتحميل</a>
   </section>
 
   <!-- خطأ -->
@@ -77,9 +178,10 @@
     <h1 class="err" id="errTitle">تعذر إتمام الاتصال</h1>
     <p id="errMsg"></p>
     <button id="btnRetry" class="ghost">إعادة المحاولة</button>
+    <a class="ghost btn" href="/">تعريف بالتطبيق والتحميل</a>
   </section>
 
-  <footer>اتصال عبر الإنترنت — لا يتم مشاركة رقمك مع أي طرف</footer>
+  <footer>اتصال عبر الإنترنت — لا يتم مشاركة رقمك مع أي طرف<br>QRMASK v2.1</footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.24.10/AgoraRTC_N-production.js"></script>
@@ -90,82 +192,160 @@ if (typeof AgoraRTC === "undefined") {
 </script>
 <script>
 /* ================= الإعدادات ================= */
-var API = "https://mwcadlrccbqdhbzveqyw.supabase.co/functions/v1/api/call";
+var API     = "https://mwcadlrccbqdhbzveqyw.supabase.co/functions/v1/api/call";
+var API_MSG = "https://mwcadlrccbqdhbzveqyw.supabase.co/functions/v1/api/msg";
+var CTRL_REJECT = "#CTRL#CALL_REJECTED";
+var NO_ANSWER_MS = 45000;
+var BOOST_GAIN = 2.5;
 
 /* ================= عناصر الواجهة ================= */
 function $(id){ return document.getElementById(id); }
-var screens = ["s-invalid","s-ready","s-connecting","s-call","s-ended","s-error"];
+var screens = ["s-root","s-invalid","s-ready","s-connecting","s-call","s-ended","s-error"];
 function show(id){ screens.forEach(function(s){ $(s).classList.toggle("active", s===id); }); }
 
-/* ================= قراءة رمز السيارة من الرابط: /c/CODE أو ?c=CODE ================= */
+/* ================= قراءة رمز السيارة: /c/CODE أو ?c=CODE ================= */
 var mPath = location.pathname.match(/\/c\/([^\/?#]+)/);
 var carCode = mPath ? decodeURIComponent(mPath[1]) : new URLSearchParams(location.search).get("c");
 if (carCode) carCode = carCode.trim();
-var valid = carCode && /^[A-Za-z0-9_-]{1,64}$/.test(carCode);
+var valid = !!carCode && /^[A-Za-z0-9_-]{1,64}$/.test(carCode);
 
 /* ================= حالة المكالمة ================= */
-var client=null, mic=null, tick=null, remain=0, inCall=false;
+var client=null, mic=null, remoteAudio=null;
+var actx=null, gainNode=null, audioViaWebAudio=false;
+var tick=null, remain=0, inCall=false, ownerJoined=false, noAns=null;
+var muted=false, boost=false;
 
 function fmt(sec){ var m=Math.floor(sec/60), s=sec%60; return m+":"+(s<10?"0":"")+s; }
 function stopTimer(){ if(tick){ clearInterval(tick); tick=null; } }
+function clearNoAns(){ if(noAns){ clearTimeout(noAns); noAns=null; } }
+function setCallStatus(t){ $("callStatus").textContent = t; }
 
-async function leaveAgora(){
-  stopTimer();
+async function cleanupAgora(){
+  stopTimer(); clearNoAns();
   try{ if(client){ await client.leave(); } }catch(e){}
   try{ if(mic){ mic.close(); } }catch(e){}
-  client=null; mic=null;
+  try{ if(actx){ await actx.close(); } }catch(e){}
+  client=null; mic=null; remoteAudio=null; actx=null; gainNode=null;
+  audioViaWebAudio=false; ownerJoined=false;
+}
+
+function resetControls(){
+  muted=false; boost=false;
+  $("btnMute").textContent = "كتم الميكروفون";
+  $("btnMute").classList.remove("on");
+  $("btnSpeaker").textContent = "مكبّر الصوت";
+  $("btnSpeaker").classList.remove("on");
 }
 
 function endCall(reason){
   inCall = false;
-  leaveAgora();
+  cleanupAgora();
+  resetControls();
   $("endReason").textContent = reason || "انتهت المكالمة";
   show("s-ended");
+}
+
+/* ================= فقاعات الرسائل ================= */
+function addBubble(text, kind){
+  var log = $("msgLog");
+  var b = document.createElement("div");
+  b.className = "bub " + (kind || "owner");   /* owner | me | sys */
+  b.textContent = text;
+  log.appendChild(b);
+  log.scrollTop = log.scrollHeight;
+}
+
+/* ================= الرسائل السريعة (تصل عبر إشعار FCM لهاتف المالك) ================= */
+var QUICK = [
+  "مرحباً، أنا أمام سيارتك الآن",
+  "أرجوك انقل سيارتك، شكراً لك",
+  "شكراً على سرعة الاستجابة",
+  "أنتظر عند السيارة"
+];
+function buildChips(){
+  var box = $("chips"); box.innerHTML = "";
+  QUICK.forEach(function(q){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = q;
+    b.addEventListener("click", function(){ sendQuick(q); });
+    box.appendChild(b);
+  });
+}
+async function sendQuick(text){
+  text = (text||"").trim(); if (!text || !carCode) return;
+  addBubble(text, "me");
+  $("quickInput").value = "";
+  try{
+    var res = await fetch(API_MSG, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ carId: carCode, text: text })
+    });
+    var d = null; try{ d = await res.json(); }catch(e){}
+    if (!d || !d.ok) addBubble("لم تُسلَّم الرسالة — حاول مجدداً", "sys");
+  }catch(e){
+    addBubble("تعذر إرسال الرسالة", "sys");
+  }
+}
+
+/* ================= استقبال رسائل المالك عبر Agora (stream-message) ================= */
+function onStreamMessage(){
+  var payload = (arguments.length >= 3) ? arguments[2] : arguments[1];
+  var text = "";
+  try{
+    if (typeof payload === "string") text = payload;
+    else text = new TextDecoder().decode(new Uint8Array(payload));
+  }catch(e){ return; }
+  if (!text) return;
+  if (text.indexOf("#CTRL#") === 0){
+    if (text === CTRL_REJECT && inCall){ clearNoAns(); endCall("رفض مالك السيارة المكالمة"); }
+    return;
+  }
+  addBubble(text, "owner");
+}
+
+/* ================= تشغيل صوت المالك مع دعم المكبّر (WebAudio) ================= */
+function playRemote(track){
+  if (audioViaWebAudio) return;
+  try{
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error("NO_AUDIO_CONTEXT");
+    actx = new AC();
+    if (actx.state === "suspended"){ actx.resume().catch(function(){}); }
+    var src = actx.createMediaStreamSource(new MediaStream([track.getMediaStreamTrack()]));
+    gainNode = actx.createGain();
+    gainNode.gain.value = boost ? BOOST_GAIN : 1;
+    src.connect(gainNode);
+    gainNode.connect(actx.destination);
+    audioViaWebAudio = true;
+    return;
+  }catch(e){ console.warn("WEBAUDIO_FALLBACK", e); }
+  try{ track.play(); }catch(e){ console.error(e); }
 }
 
 /* ================= Agora ================= */
 async function joinAgora(cfg){
   if (typeof AgoraRTC === "undefined") throw new Error("SDK_MISSING");
   client = AgoraRTC.createClient({ mode:"rtc", codec:"vp8" });
-  // ==== عرض رسائل مالك السيارة أثناء المكالمة ====
-function showOwnerMessage(text) {
-  let bar = document.getElementById("ownerMsgBar");
-  if (!bar) {
-    bar = document.createElement("div");
-    bar.id = "ownerMsgBar";
-    bar.style.cssText = "position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#0f172a;color:#ffffff;padding:14px 20px;border-radius:16px;font-size:16px;z-index:99999;max-width:88vw;text-align:center;direction:rtl;box-shadow:0 10px 30px rgba(0,0,0,0.4);border:1px solid #334155;opacity:0;transition:opacity .25s;";
-    document.body.appendChild(bar);
-  }
-  bar.textContent = "رسالة من مالك السيارة: " + text;
-  bar.style.display = "block";
-  requestAnimationFrame(function () { bar.style.opacity = "1"; });
-  clearTimeout(bar.hideTimer);
-  bar.hideTimer = setTimeout(function () {
-    bar.style.opacity = "0";
-    setTimeout(function () { bar.style.display = "none"; }, 300);
-  }, 7000);
-}
-try {
-  client.on("message-from-user", function (message, uid) {
-    try {
-      var raw = (message && message.rawMessage) ? message.rawMessage : message;
-      showOwnerMessage(new TextDecoder().decode(new Uint8Array(raw)));
-    } catch (e) {}
-  });
-} catch (e) {}
-// ==== نهاية الإضافة ====
+
   client.on("user-published", async function(user, mediaType){
+    if (mediaType !== "audio") return;
     try{
-      if (mediaType === "audio"){
-        await client.subscribe(user, mediaType);
-        if (user.audioTrack) user.audioTrack.play();
-      }
-    }catch(e){ console.error(e); }
+      ownerJoined = true; clearNoAns();
+      await client.subscribe(user, "audio");
+      remoteAudio = user.audioTrack || null;
+      if (remoteAudio) playRemote(remoteAudio);
+      setCallStatus("المالك في المكالمة الآن — يمكنكما التحدث");
+    }catch(e){ console.error("SUBSCRIBE_ERROR", e); }
+  });
+  client.on("user-left", function(){
+    if (inCall){ endCall("أنهى مالك السيارة المكالمة"); }
   });
   client.on("connection-state-change", function(state){
     if (state === "DISCONNECTED" && inCall){ endCall("انقطع الاتصال"); }
   });
-  /* في وضع "rtc" كل المشاركين ناشرون افتراضياً — setClientRole مخصصة لوضع "live" فقط وتُلقي INVALID_OPERATION هنا */
+  client.on("stream-message", onStreamMessage);
+
   mic = await AgoraRTC.createMicrophoneAudioTrack();
   await client.join(cfg.appId, cfg.channel, cfg.token, cfg.uid);
   await client.publish([mic]);
@@ -173,6 +353,8 @@ try {
 
 /* ================= طلب المكالمة ================= */
 async function startCall(){
+  await cleanupAgora();
+  $("msgLog").innerHTML = "";
   show("s-connecting");
   var data;
   try{
@@ -189,18 +371,22 @@ async function startCall(){
   if (data.ok){
     try{
       await joinAgora(data);
-      inCall = true;
+      inCall = true; ownerJoined = false;
       remain = data.expiresIn || 120;
       $("timer").textContent = fmt(remain);
+      setCallStatus("بانتظار انضمام مالك السيارة…");
       show("s-call");
       tick = setInterval(function(){
         remain--;
         if (remain <= 0){ endCall("انتهت المدة المسموحة للمكالمة"); return; }
         $("timer").textContent = fmt(remain);
       }, 1000);
+      noAns = setTimeout(function(){
+        if (inCall && !ownerJoined){ endCall("لم يُجبِ مالك السيارة — جرّب مرة أخرى بعد قليل"); }
+      }, NO_ANSWER_MS);
     }catch(e){
       console.error("JOIN_ERROR:", e);
-      await leaveAgora();
+      await cleanupAgora();
       showJoinError(e);
     }
     return;
@@ -236,7 +422,7 @@ function showErr(title, msg){
 function showJoinError(e){
   var raw = String((e && e.message) || e || "");
   var code = (e && typeof e.code === "number") ? " — رمز الخطأ: " + e.code : "";
-  if (typeof AgoraRTC === "undefined" || raw === "SDK_MISSING")
+  if (raw === "SDK_MISSING" || typeof AgoraRTC === "undefined")
     showErr("فشل تحميل مكتبة الاتصال", "قد يحجبها مانع إعلانات أو الشبكة الحالية — أوقف مانع الإعلانات أو غيّر الشبكة (بيانات الجوال مثلاً) ثم أعد المحاولة");
   else if (/permission|NotAllowed/i.test(raw))
     showErr("تعذر تشغيل الميكروفون", "امنح إذن الميكروفون للمتصفح ثم أعد المحاولة");
@@ -249,17 +435,36 @@ function showJoinError(e){
 }
 
 /* ================= الأزرار ================= */
-$("btnCall").addEventListener("click", startCall);
-$("btnRetry").addEventListener("click", startCall);
-$("btnAgain").addEventListener("click", startCall);
-$("btnEnd").addEventListener("click", function(){ endCall("أنهيتَ المكالمة"); });
+ $("btnCall").addEventListener("click", startCall);
+ $("btnRetry").addEventListener("click", startCall);
+ $("btnAgain").addEventListener("click", startCall);
+ $("btnEnd").addEventListener("click", function(){ endCall("أنهيتَ المكالمة"); });
+ $("btnSend").addEventListener("click", function(){ sendQuick($("quickInput").value); });
+ $("quickInput").addEventListener("keydown", function(ev){ if (ev.key === "Enter") sendQuick(this.value); });
+ $("btnMute").addEventListener("click", function(){
+  if (!mic) return;
+  muted = !muted;
+  try{ mic.setEnabled(!muted); }catch(e){}
+  this.textContent = muted ? "إلغاء الكتم" : "كتم الميكروفون";
+  this.classList.toggle("on", muted);
+});
+ $("btnSpeaker").addEventListener("click", function(){
+  boost = !boost;
+  if (audioViaWebAudio && gainNode){ gainNode.gain.value = boost ? BOOST_GAIN : 1; }
+  else if (remoteAudio){ try{ remoteAudio.setVolume(boost ? 200 : 100); }catch(e){} }
+  this.textContent = boost ? "مكبّر: مفعّل ✓" : "مكبّر الصوت";
+  this.classList.toggle("on", boost);
+});
 
 /* ================= الإقلاع ================= */
-if (!valid){
-  show("s-invalid");
+buildChips();
+if (!carCode){
+  show("s-root");            /* الرئيسية: تعريف بالتطبيق والتحميل */
+} else if (!valid){
+  show("s-invalid");         /* كود بصيغة خاطئة */
 } else {
   $("carCode").textContent = carCode;
-  show("s-ready");
+  show("s-ready");           /* جاهز للاتصال */
 }
 </script>
 </body>
