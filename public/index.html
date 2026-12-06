@@ -127,6 +127,33 @@ function endCall(reason){
 async function joinAgora(cfg){
   if (typeof AgoraRTC === "undefined") throw new Error("SDK_MISSING");
   client = AgoraRTC.createClient({ mode:"rtc", codec:"vp8" });
+  // ==== عرض رسائل مالك السيارة أثناء المكالمة ====
+function showOwnerMessage(text) {
+  let bar = document.getElementById("ownerMsgBar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "ownerMsgBar";
+    bar.style.cssText = "position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#0f172a;color:#ffffff;padding:14px 20px;border-radius:16px;font-size:16px;z-index:99999;max-width:88vw;text-align:center;direction:rtl;box-shadow:0 10px 30px rgba(0,0,0,0.4);border:1px solid #334155;opacity:0;transition:opacity .25s;";
+    document.body.appendChild(bar);
+  }
+  bar.textContent = "رسالة من مالك السيارة: " + text;
+  bar.style.display = "block";
+  requestAnimationFrame(function () { bar.style.opacity = "1"; });
+  clearTimeout(bar.hideTimer);
+  bar.hideTimer = setTimeout(function () {
+    bar.style.opacity = "0";
+    setTimeout(function () { bar.style.display = "none"; }, 300);
+  }, 7000);
+}
+try {
+  client.on("message-from-user", function (message, uid) {
+    try {
+      var raw = (message && message.rawMessage) ? message.rawMessage : message;
+      showOwnerMessage(new TextDecoder().decode(new Uint8Array(raw)));
+    } catch (e) {}
+  });
+} catch (e) {}
+// ==== نهاية الإضافة ====
   client.on("user-published", async function(user, mediaType){
     try{
       if (mediaType === "audio"){
