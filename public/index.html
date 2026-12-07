@@ -193,7 +193,25 @@
    إعدادات Firebase — الصق هنا قيم مشروعك من:
    Firebase Console → Project Settings → General → Your apps → تطبيق الويب
    ===================================================================== */
-var firebaseConfig = {
+/* ===== إشعار المالك عبر Supabase Edge Function (بدون Blaze) ===== */
+var SUPA_URL  = "https://mwcadlrccbqdhbzveqyw.supabase.co";  // ← Project URL بتاعك
+var SUPA_ANON = "sb_publishable_opy2h00Qik3iXUUbvagDSA_B3v3SeTb";                 // ← anon public key بتاعك
+
+function notifyOwner(callId){
+  try{
+    fetch(SUPA_URL + "/functions/v1/notify-call", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPA_ANON,
+        "Authorization": "Bearer " + SUPA_ANON
+      },
+      body: JSON.stringify({ callId: callId })
+    }).catch(function(){});
+  }catch(e){}
+}
+  
+  var firebaseConfig = {
   apiKey: "AIzaSyDXZzb1RlBHxyVW6ljkJGiqLQxNYVQladE",
   authDomain: "qrmask.firebaseapp.com",
   projectId: "qrmask",
