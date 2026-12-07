@@ -561,6 +561,7 @@ async function startCall(){
   listenSignals();
   listenMessages();
   setCallStatus("بانتظار رد مالك السيارة…");
+  notifyOwner(callId);
   show("s-call");
 
   /* 6) مهلة عدم الرد */
