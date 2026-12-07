@@ -146,7 +146,7 @@
   <section id="s-call" class="card">
     <h1>المكالمة جارية</h1>
     <div class="pulse"></div>
-    <div class="status" id="callStatus">بانتظار انضمام مالك السيارة…</div>
+    <div class="status" id="callStatus">بانتظار رد مالك السيارة…</div>
     <div class="timer" id="timer">2:00</div>
 
     <div class="msglog" id="msgLog"></div>
@@ -181,38 +181,62 @@
     <a class="ghost btn" href="/">تعريف بالتطبيق والتحميل</a>
   </section>
 
-  <footer>اتصال عبر الإنترنت — لا يتم مشاركة رقمك مع أي طرف<br>QRMASK v2.1</footer>
+  <footer>اتصال عبر الإنترنت — لا يتم مشاركة رقمك مع أي طرف<br>QRMASK v3.0</footer>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.24.10/AgoraRTC_N-production.js"></script>
+<audio id="remoteAudio" autoplay playsinline style="display:none"></audio>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
-if (typeof AgoraRTC === "undefined") {
-  document.write('<script src="https://unpkg.com/agora-rtc-sdk-ng@4.24.10/AgoraRTC_N-production.js"><\/script>');
-}
-</script>
-<script>
+/* =====================================================================
+   إعدادات Firebase — الصق هنا قيم مشروعك من:
+   Firebase Console → Project Settings → General → Your apps → تطبيق الويب
+   ===================================================================== */
+var firebaseConfig = {
+  apiKey:            "PASTE-YOUR-API-KEY",
+  authDomain:        "PASTE-YOUR-PROJECT-ID.firebaseapp.com",
+  projectId:         "PASTE-YOUR-PROJECT-ID",
+  storageBucket:     "PASTE-YOUR-PROJECT-ID.appspot.com",
+  messagingSenderId: "PASTE-YOUR-SENDER-ID",
+  appId:             "PASTE-YOUR-APP-ID"
+};
+
 /* ================= الإعدادات ================= */
-var API     = "https://mwcadlrccbqdhbzveqyw.supabase.co/functions/v1/api/call";
-var API_MSG = "https://mwcadlrccbqdhbzveqyw.supabase.co/functions/v1/api/msg";
-var CTRL_REJECT = "#CTRL#CALL_REJECTED";
-var NO_ANSWER_MS = 45000;
-var BOOST_GAIN = 2.5;
+var STUN_URL     = "stun:stun.l.google.com:19302";
+var NO_ANSWER_MS = 40000;    /* مهلة عدم الرد */
+var MAX_CALL_SEC = 120;      /* حد أقصى دقيقتان */
+var BOOST_GAIN   = 2.5;
 
 /* ================= عناصر الواجهة ================= */
 function $(id){ return document.getElementById(id); }
 var screens = ["s-root","s-invalid","s-ready","s-connecting","s-call","s-ended","s-error"];
 function show(id){ screens.forEach(function(s){ $(s).classList.toggle("active", s===id); }); }
 
-/* ================= قراءة رمز السيارة: /c/CODE أو ?c=CODE ================= */
+/* ================= قراءة رمز السيارة: /c/CODE أو ?code=CODE أو ?c=CODE ================= */
 var mPath = location.pathname.match(/\/c\/([^\/?#]+)/);
-var carCode = mPath ? decodeURIComponent(mPath[1]) : new URLSearchParams(location.search).get("c");
+var carCode = mPath ? decodeURIComponent(mPath[1]) : (new URLSearchParams(location.search).get("code") || new URLSearchParams(location.search).get("c"));
 if (carCode) carCode = carCode.trim();
 var valid = !!carCode && /^[A-Za-z0-9_-]{1,64}$/.test(carCode);
 
+/* ================= تهيئة Firebase ================= */
+var db = null, firebaseReady = false;
+try{
+  if (typeof firebase !== "undefined"){
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    firebaseReady = true;
+  }
+}catch(e){ console.error("FIREBASE_INIT", e); }
+
 /* ================= حالة المكالمة ================= */
-var client=null, mic=null, remoteAudio=null;
+var phase = "idle";              /* idle | ringing | live */
+var callRef=null, callId=null;
+var unsubCall=null, unsubSignals=null, unsubMsgs=null;
+var pc=null, localStream=null, localTrack=null, remoteEl=null;
 var actx=null, gainNode=null, audioViaWebAudio=false;
-var tick=null, remain=0, inCall=false, ownerJoined=false, noAns=null;
+var pendingIce=[], remoteSet=false;
+var tick=null, remain=MAX_CALL_SEC, noAns=null;
 var muted=false, boost=false;
 
 function fmt(sec){ var m=Math.floor(sec/60), s=sec%60; return m+":"+(s<10?"0":"")+s; }
@@ -220,13 +244,25 @@ function stopTimer(){ if(tick){ clearInterval(tick); tick=null; } }
 function clearNoAns(){ if(noAns){ clearTimeout(noAns); noAns=null; } }
 function setCallStatus(t){ $("callStatus").textContent = t; }
 
-async function cleanupAgora(){
+function releaseMic(){
+  try{ if (localTrack) localTrack.stop(); }catch(e){}
+  try{ if (localStream) localStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+  localTrack=null; localStream=null;
+}
+
+function cleanupRTC(){
   stopTimer(); clearNoAns();
-  try{ if(client){ await client.leave(); } }catch(e){}
-  try{ if(mic){ mic.close(); } }catch(e){}
-  try{ if(actx){ await actx.close(); } }catch(e){}
-  client=null; mic=null; remoteAudio=null; actx=null; gainNode=null;
-  audioViaWebAudio=false; ownerJoined=false;
+  try{ if (unsubCall) unsubCall(); }catch(e){}
+  try{ if (unsubSignals) unsubSignals(); }catch(e){}
+  try{ if (unsubMsgs) unsubMsgs(); }catch(e){}
+  unsubCall=unsubSignals=unsubMsgs=null;
+  try{ if (pc) pc.close(); }catch(e){}
+  pc=null; pendingIce=[]; remoteSet=false;
+  releaseMic();
+  try{ if (remoteEl){ remoteEl.pause(); remoteEl.srcObject=null; } }catch(e){}
+  try{ if (actx) actx.close(); }catch(e){}
+  actx=null; gainNode=null; audioViaWebAudio=false;
+  callRef=null; callId=null;
 }
 
 function resetControls(){
@@ -237,9 +273,18 @@ function resetControls(){
   $("btnSpeaker").classList.remove("on");
 }
 
-function endCall(reason){
-  inCall = false;
-  cleanupAgora();
+function endCall(reason, sendEnded){
+  if (phase === "idle") return;
+  phase = "idle";
+  if (sendEnded && callRef){
+    try{
+      callRef.update({
+        status: "ended",
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(function(){});
+    }catch(e){}
+  }
+  cleanupRTC();
   resetControls();
   $("endReason").textContent = reason || "انتهت المكالمة";
   show("s-ended");
@@ -255,7 +300,7 @@ function addBubble(text, kind){
   log.scrollTop = log.scrollHeight;
 }
 
-/* ================= الرسائل السريعة (تصل عبر إشعار FCM لهاتف المالك) ================= */
+/* ================= الرسائل السريعة (عبر subcollection: messages) ================= */
 var QUICK = [
   "مرحباً، أنا أمام سيارتك الآن",
   "أرجوك انقل سيارتك، شكراً لك",
@@ -272,143 +317,244 @@ function buildChips(){
   });
 }
 async function sendQuick(text){
-  text = (text||"").trim(); if (!text || !carCode) return;
+  text = (text||"").trim();
+  if (!text || !callId) return;
   addBubble(text, "me");
   $("quickInput").value = "";
   try{
-    var res = await fetch(API_MSG, {
-      method:"POST",
-      headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ carId: carCode, text: text })
+    await db.collection("calls").doc(callId).collection("messages").add({
+      from: "caller", text: text,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-    var d = null; try{ d = await res.json(); }catch(e){}
-    if (!d || !d.ok) addBubble("لم تُسلَّم الرسالة — حاول مجدداً", "sys");
   }catch(e){
     addBubble("تعذر إرسال الرسالة", "sys");
   }
 }
 
-/* ================= استقبال رسائل المالك عبر Agora (stream-message) ================= */
-function onStreamMessage(){
-  var payload = (arguments.length >= 3) ? arguments[2] : arguments[1];
-  var text = "";
-  try{
-    if (typeof payload === "string") text = payload;
-    else text = new TextDecoder().decode(new Uint8Array(payload));
-  }catch(e){ return; }
-  if (!text) return;
-  if (text.indexOf("#CTRL#") === 0){
-    if (text === CTRL_REJECT && inCall){ clearNoAns(); endCall("رفض مالك السيارة المكالمة"); }
-    return;
-  }
-  addBubble(text, "owner");
+/* ================= الإشارة (Signaling) عبر subcollection: signals ================= */
+function writeSignal(obj){
+  obj.from = "caller";
+  return db.collection("calls").doc(callId).collection("signals").add(obj).catch(function(){});
 }
 
 /* ================= تشغيل صوت المالك مع دعم المكبّر (WebAudio) ================= */
-function playRemote(track){
-  if (audioViaWebAudio) return;
+function playRemote(stream){
+  try{ remoteEl.srcObject = stream; remoteEl.play().catch(function(){}); }catch(e){}
   try{
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) throw new Error("NO_AUDIO_CONTEXT");
-    actx = new AC();
+    if (!actx) throw new Error("NO_AUDIO_CONTEXT");
     if (actx.state === "suspended"){ actx.resume().catch(function(){}); }
-    var src = actx.createMediaStreamSource(new MediaStream([track.getMediaStreamTrack()]));
+    var src = actx.createMediaStreamSource(stream);
     gainNode = actx.createGain();
     gainNode.gain.value = boost ? BOOST_GAIN : 1;
     src.connect(gainNode);
     gainNode.connect(actx.destination);
     audioViaWebAudio = true;
-    return;
-  }catch(e){ console.warn("WEBAUDIO_FALLBACK", e); }
-  try{ track.play(); }catch(e){ console.error(e); }
+    remoteEl.muted = true;
+  }catch(e){
+    audioViaWebAudio = false;
+    remoteEl.muted = false;
+    console.warn("WEBAUDIO_FALLBACK", e);
+  }
 }
 
-/* ================= Agora ================= */
-async function joinAgora(cfg){
-  if (typeof AgoraRTC === "undefined") throw new Error("SDK_MISSING");
-  client = AgoraRTC.createClient({ mode:"rtc", codec:"vp8" });
+function flushPendingIce(){
+  if (!pc) return;
+  var list = pendingIce; pendingIce = [];
+  list.forEach(function(s){
+    pc.addIceCandidate(new RTCIceCandidate({
+      candidate: s.candidate, sdpMid: s.sdpMid, sdpMLineIndex: s.sdpMLineIndex
+    })).catch(function(){});
+  });
+}
 
-  client.on("user-published", async function(user, mediaType){
-    if (mediaType !== "audio") return;
-    try{
-      ownerJoined = true; clearNoAns();
-      await client.subscribe(user, "audio");
-      remoteAudio = user.audioTrack || null;
-      if (remoteAudio) playRemote(remoteAudio);
-      setCallStatus("المالك في المكالمة الآن — يمكنكما التحدث");
-    }catch(e){ console.error("SUBSCRIBE_ERROR", e); }
+/* ================= المراقبة اللحظية ================= */
+function listenCallDoc(){
+  unsubCall = callRef.onSnapshot(function(snap){
+    var st = snap.exists ? (snap.data().status || "") : "";
+    if (phase === "ringing"){
+      if (st === "accepted"){ goLive(); }
+      else if (st === "rejected"){ endCall("رفض مالك السيارة المكالمة"); }
+      else if (st === "ended"){ endCall("انتهى الطلب قبل الرد"); }
+    } else if (phase === "live"){
+      if (st === "ended"){ endCall("أنهى مالك السيارة المكالمة"); }
+    }
+  }, function(err){
+    console.error("CALL_SNAPSHOT_ERROR", err);
+    if (phase !== "idle") endCall("انقطع الاتصال بالخادم", true);
   });
-  client.on("user-left", function(){
-    if (inCall){ endCall("أنهى مالك السيارة المكالمة"); }
-  });
-  client.on("connection-state-change", function(state){
-    if (state === "DISCONNECTED" && inCall){ endCall("انقطع الاتصال"); }
-  });
-  client.on("stream-message", onStreamMessage);
+}
 
-  mic = await AgoraRTC.createMicrophoneAudioTrack();
-  await client.join(cfg.appId, cfg.channel, cfg.token, cfg.uid);
-  await client.publish([mic]);
+function listenSignals(){
+  unsubSignals = db.collection("calls").doc(callId).collection("signals").onSnapshot(function(qs){
+    qs.docChanges().forEach(function(ch){
+      if (ch.type !== "added") return;
+      var s = ch.doc.data() || {};
+      if (s.from !== "owner" || !pc) return;
+      if (s.type === "answer" && !remoteSet && s.sdp){
+        remoteSet = true;
+        pc.setRemoteDescription({ type:"answer", sdp: s.sdp })
+          .then(flushPendingIce)
+          .catch(function(e){ console.error("ANSWER_ERROR", e); });
+      } else if (s.type === "candidate" && s.candidate){
+        if (!remoteSet){ pendingIce.push(s); }
+        else {
+          pc.addIceCandidate(new RTCIceCandidate({
+            candidate: s.candidate, sdpMid: s.sdpMid, sdpMLineIndex: s.sdpMLineIndex
+          })).catch(function(){});
+        }
+      }
+    });
+  }, function(err){ console.error("SIGNALS_ERROR", err); });
+}
+
+function listenMessages(){
+  unsubMsgs = db.collection("calls").doc(callId).collection("messages").onSnapshot(function(qs){
+    qs.docChanges().forEach(function(ch){
+      if (ch.type !== "added") return;
+      var msg = ch.doc.data() || {};
+      if (msg.from === "owner" && msg.text){ addBubble(msg.text, "owner"); }
+    });
+  }, function(err){ console.error("MSG_ERROR", err); });
+}
+
+/* ================= بدء القناة الصوتية بعد قبول المالك ================= */
+function goLive(){
+  if (phase !== "ringing" || !callRef) return;
+  phase = "live";
+  clearNoAns();
+  remain = MAX_CALL_SEC;
+  $("timer").textContent = fmt(remain);
+  setCallStatus("تم الرد — جارٍ تجهيز القناة الصوتية…");
+  tick = setInterval(function(){
+    remain--;
+    if (remain <= 0){ endCall("انتهت المدة المسموحة للمكالمة", true); return; }
+    $("timer").textContent = fmt(remain);
+  }, 1000);
+
+  try{
+    pc = new RTCPeerConnection({ iceServers: [{ urls: STUN_URL }] });
+    pc.addTrack(localTrack, localStream);
+    pc.ontrack = function(ev){ if (ev.streams && ev.streams[0]) playRemote(ev.streams[0]); };
+    pc.onicecandidate = function(ev){
+      if (ev.candidate && ev.candidate.candidate){
+        writeSignal({ type:"candidate", candidate: ev.candidate.candidate, sdpMid: ev.candidate.sdpMid, sdpMLineIndex: ev.candidate.sdpMLineIndex });
+      }
+    };
+    pc.onconnectionstatechange = function(){
+      if (!pc) return;
+      if (pc.connectionState === "connected"){ setCallStatus("المالك في المكالمة الآن — يمكنكما التحدث"); }
+      else if (pc.connectionState === "failed" && phase === "live"){ endCall("انقطع الاتصال", true); }
+    };
+    pc.createOffer({ offerToReceiveAudio: true }).then(function(offer){
+      return pc.setLocalDescription(offer);
+    }).then(function(){
+      return writeSignal({ type:"offer", sdp: pc.localDescription.sdp });
+    }).catch(function(e){
+      console.error("OFFER_ERROR", e);
+      endCall("تعذر بدء القناة الصوتية", true);
+    });
+  }catch(e){
+    console.error("PC_ERROR", e);
+    endCall("تعذر بدء القناة الصوتية", true);
+  }
 }
 
 /* ================= طلب المكالمة ================= */
 async function startCall(){
-  await cleanupAgora();
+  if (phase !== "idle") return;
+  cleanupRTC();
+  if (typeof firebase === "undefined"){
+    showErr("فشل تحميل مكتبة Firebase", "قد تحجبها الشبكة الحالية أو مانع إعلانات — غيّر الشبكة (بيانات الجوال مثلاً) أو أوقف مانع الإعلانات ثم أعد المحاولة");
+    return;
+  }
+  if (!firebaseReady){
+    showErr("إعدادات Firebase غير مضبوطة", "افتح ملف index.html واستبدل قيم firebaseConfig في أعلى السكربت بقيم مشروعك من Firebase Console");
+    return;
+  }
   $("msgLog").innerHTML = "";
+  $("timer").textContent = fmt(MAX_CALL_SEC);
   show("s-connecting");
-  var data;
+
+  /* 1) إذن الميكروفون قبل الرن */
   try{
-    var res = await fetch(API, {
-      method:"POST",
-      headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ carId: carCode })
-    });
-    try{ data = await res.json(); }catch(e){ data = { ok:false, message:"استجابة غير متوقعة من الخادم ("+res.status+")" }; }
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    localTrack = localStream.getAudioTracks()[0];
   }catch(e){
+    console.error("MIC_ERROR", e);
+    showMicError(e);
+    return;
+  }
+
+  /* 2) تجهيز AudioContext داخل نقر المستخدم لتفادي حجب الصوت */
+  try{
+    var AC = window.AudioContext || window.webkitAudioContext;
+    actx = new AC();
+    actx.resume().catch(function(){});
+  }catch(e){ actx = null; }
+
+  /* 3) قراءة بيانات الكود ومالكه */
+  var codeDoc;
+  try{
+    codeDoc = await db.collection("codes").doc(carCode).get();
+  }catch(e){
+    console.error(e);
+    releaseMic();
     showErr("تعذر الوصول للخادم", "تحقق من اتصالك بالإنترنت ثم أعد المحاولة");
     return;
   }
-  if (data.ok){
-    try{
-      await joinAgora(data);
-      inCall = true; ownerJoined = false;
-      remain = data.expiresIn || 120;
-      $("timer").textContent = fmt(remain);
-      setCallStatus("بانتظار انضمام مالك السيارة…");
-      show("s-call");
-      tick = setInterval(function(){
-        remain--;
-        if (remain <= 0){ endCall("انتهت المدة المسموحة للمكالمة"); return; }
-        $("timer").textContent = fmt(remain);
-      }, 1000);
-      noAns = setTimeout(function(){
-        if (inCall && !ownerJoined){ endCall("لم يُجبِ مالك السيارة — جرّب مرة أخرى بعد قليل"); }
-      }, NO_ANSWER_MS);
-    }catch(e){
-      console.error("JOIN_ERROR:", e);
-      await cleanupAgora();
-      showJoinError(e);
-    }
+  if (!codeDoc.exists){
+    releaseMic();
+    showErr("الملصق غير مسجّل", "تأكد من مسح الملصق الصحيح، أو تواصل مع مالك السيارة بطريقة أخرى");
     return;
   }
-  var err = data.error || "UNKNOWN";
-  if (err === "CAR_NOT_FOUND") showErr("الملصق غير مسجّل", "تأكد من مسح الملصق الصحيح، أو تواصل مع مالك السيارة بطريقة أخرى");
-  else if (err === "CAR_BLOCKED") showErr("السيارة غير متاحة", "مالك السيارة أوقف استقبال المكالمات مؤقتاً");
-  else if (err === "RATE_LIMITED") rateLimitCountdown(data.retryAfter || 120);
-  else showErr("تعذر إتمام الاتصال", data.message || "حدث خطأ غير متوقع، أعد المحاولة");
+  var owner = codeDoc.data().owner;
+  if (!owner){
+    releaseMic();
+    showErr("الملصق غير مسجّل", "الكود موجود لكن غير مربوط بمالك — أعد إنشاء الكود من تطبيق المالك");
+    return;
+  }
+
+  /* 4) إنشاء المكالمة بحالة ringing */
+  try{
+    callRef = await db.collection("calls").add({
+      code: carCode,
+      ownerUid: owner,
+      status: "ringing",
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    callId = callRef.id;
+  }catch(e){
+    console.error("CREATE_CALL_ERROR", e);
+    releaseMic();
+    showErr("تعذر إتمام الاتصال", "حدث خطأ أثناء إنشاء الطلب — أعد المحاولة، ولو تكرر أرسل لي نص الخطأ من Console المتصفح");
+    return;
+  }
+
+  /* 5) المراقبة اللحظية */
+  phase = "ringing";
+  listenCallDoc();
+  listenSignals();
+  listenMessages();
+  setCallStatus("بانتظار رد مالك السيارة…");
+  show("s-call");
+
+  /* 6) مهلة عدم الرد */
+  noAns = setTimeout(function(){
+    if (phase === "ringing"){ endCall("لم يُجبِ مالك السيارة — جرّب مرة أخرى بعد قليل", true); }
+  }, NO_ANSWER_MS);
 }
 
-function rateLimitCountdown(sec){
-  var left = sec;
-  $("errTitle").textContent = "محاولة متكررة";
-  $("errMsg").textContent = "يمكنك الاتصال مرة أخرى بعد " + left + " ثانية";
-  $("btnRetry").disabled = true;
-  show("s-error");
-  var cd = setInterval(function(){
-    left--;
-    if (left <= 0){ clearInterval(cd); $("errMsg").textContent = "يمكنك المحاولة الآن"; $("btnRetry").disabled = false; }
-    else $("errMsg").textContent = "يمكنك الاتصال مرة أخرى بعد " + left + " ثانية";
-  }, 1000);
+/* ================= تفصيل أخطاء الميكروفون ================= */
+function showMicError(e){
+  var raw = String((e && e.name) || e || "");
+  if (/NotAllowed|Permission/i.test(raw))
+    showErr("تعذر تشغيل الميكروفون", "امنح إذن الميكروفون للمتصفح ثم أعد المحاولة");
+  else if (/NotFound|no.?micro|devices?/i.test(raw))
+    showErr("لا يوجد ميكروفون", "لم يعثر المتصفح على ميكروفون متصل — تأكد من توصيله وتمكينه ثم أعد المحاولة");
+  else if (/NotReadable/i.test(raw))
+    showErr("الميكروفون مشغول", "أغلق أي تطبيق آخر يستخدم الميكروفون ثم أعد المحاولة");
+  else
+    showErr("تعذر تشغيل الميكروفون", raw + " — أعد المحاولة، ولو تكرر أرسل لي هذه الرسالة نصاً");
 }
 
 function showErr(title, msg){
@@ -418,46 +564,42 @@ function showErr(title, msg){
   show("s-error");
 }
 
-/* ================= تفصيل أخطاء الانضمام للقناة ================= */
-function showJoinError(e){
-  var raw = String((e && e.message) || e || "");
-  var code = (e && typeof e.code === "number") ? " — رمز الخطأ: " + e.code : "";
-  if (raw === "SDK_MISSING" || typeof AgoraRTC === "undefined")
-    showErr("فشل تحميل مكتبة الاتصال", "قد يحجبها مانع إعلانات أو الشبكة الحالية — أوقف مانع الإعلانات أو غيّر الشبكة (بيانات الجوال مثلاً) ثم أعد المحاولة");
-  else if (/permission|NotAllowed/i.test(raw))
-    showErr("تعذر تشغيل الميكروفون", "امنح إذن الميكروفون للمتصفح ثم أعد المحاولة");
-  else if (/NotFound|no.?micro|devices?/i.test(raw))
-    showErr("لا يوجد ميكروفون", "لم يعثر المتصفح على ميكروفون متصل — تأكد من توصيله وتمكينه ثم أعد المحاولة");
-  else if (/NotReadable|readable/i.test(raw))
-    showErr("الميكروفون مشغول", "أغلق أي تطبيق آخر يستخدم الميكروفون ثم أعد المحاولة");
-  else
-    showErr("تعذر بدء المكالمة — السبب الفني", raw + code + " ← أرسل لي هذه الرسالة نصاً");
-}
-
 /* ================= الأزرار ================= */
  $("btnCall").addEventListener("click", startCall);
  $("btnRetry").addEventListener("click", startCall);
  $("btnAgain").addEventListener("click", startCall);
- $("btnEnd").addEventListener("click", function(){ endCall("أنهيتَ المكالمة"); });
+ $("btnEnd").addEventListener("click", function(){
+  if (phase === "live") endCall("أنهيتَ المكالمة", true);
+  else if (phase === "ringing") endCall("ألغيتَ المكالمة قبل الرد", true);
+});
  $("btnSend").addEventListener("click", function(){ sendQuick($("quickInput").value); });
  $("quickInput").addEventListener("keydown", function(ev){ if (ev.key === "Enter") sendQuick(this.value); });
  $("btnMute").addEventListener("click", function(){
-  if (!mic) return;
+  if (!localTrack) return;
   muted = !muted;
-  try{ mic.setEnabled(!muted); }catch(e){}
+  try{ localTrack.enabled = !muted; }catch(e){}
   this.textContent = muted ? "إلغاء الكتم" : "كتم الميكروفون";
   this.classList.toggle("on", muted);
 });
  $("btnSpeaker").addEventListener("click", function(){
   boost = !boost;
   if (audioViaWebAudio && gainNode){ gainNode.gain.value = boost ? BOOST_GAIN : 1; }
-  else if (remoteAudio){ try{ remoteAudio.setVolume(boost ? 200 : 100); }catch(e){} }
   this.textContent = boost ? "مكبّر: مفعّل ✓" : "مكبّر الصوت";
   this.classList.toggle("on", boost);
 });
 
+/* لو المتصل قفل الصفحة فجأة: محاولة كتابة ended (أفضل مجهود) */
+window.addEventListener("pagehide", function(){
+  try{
+    if (phase !== "idle" && callRef){
+      callRef.update({ status:"ended", updatedAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(function(){});
+    }
+  }catch(e){}
+});
+
 /* ================= الإقلاع ================= */
 buildChips();
+remoteEl = $("remoteAudio");
 if (!carCode){
   show("s-root");            /* الرئيسية: تعريف بالتطبيق والتحميل */
 } else if (!valid){
