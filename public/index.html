@@ -283,6 +283,12 @@ function endCall(reason, sendEnded){
         status: "ended",
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }).catch(function(){});
+      /* إشعار فوري للمالك إن المتصل قفل — التطبيق ينهي المكالمة فوراً */
+      if (callId){
+        db.collection("calls").doc(callId).collection("signals").add({
+          from: "caller", type: "bye"
+        }).catch(function(){});
+      }
     }catch(e){}
   }
   cleanupRTC();
