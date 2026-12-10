@@ -204,7 +204,7 @@ function notifyOwner(callId){
       headers: {
         "Content-Type": "application/json",
         "apikey": SUPA_ANON,
-        "Authorization": "Bearer " + SUPA_ANON
+       /* "Authorization": "Bearer " + SUPA_ANON */
       },
       body: JSON.stringify({ callId: callId })
     }).catch(function(){});
