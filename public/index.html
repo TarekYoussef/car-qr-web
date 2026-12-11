@@ -160,7 +160,7 @@
 
     <div class="ctrls">
       <button class="ctrl" id="btnMute">كتم الميكروفون</button>
-      <button class="ctrl" id="btnSpeaker">مكبّر الصوت</button>
+      <button class="ctrl" id="btnSpeaker">السماعة</button>
     </div>
     <button id="btnEnd" class="danger">إنهاء المكالمة</button>
   </section>
@@ -225,7 +225,6 @@ function notifyOwner(callId){
 var STUN_URL     = "stun:stun.l.google.com:19302";
 var NO_ANSWER_MS = 40000;    /* مهلة عدم الرد */
 var MAX_CALL_SEC = 120;      /* حد أقصى دقيقتان */
-var BOOST_GAIN   = 2.5;
 
 /* ================= عناصر الواجهة ================= */
 function $(id){ return document.getElementById(id); }
@@ -254,9 +253,11 @@ var callRef=null, callId=null;
 var unsubCall=null, unsubSignals=null, unsubMsgs=null;
 var pc=null, localStream=null, localTrack=null, remoteEl=null;
 var actx=null, gainNode=null, audioViaWebAudio=false;
+var audioOutputs={earpiece:null,speaker:null,bluetooth:null,wired:null};
+var audioRoute="earpiece";       /* مسار الصوت الحالي: السماعة افتراضياً — الزر يبدل بين السماعة ومكبّر الصوت */
 var pendingIce=[], remoteSet=false;
 var tick=null, remain=MAX_CALL_SEC, noAns=null;
-var muted=false, boost=false;
+var muted=false;
 
 function fmt(sec){ var m=Math.floor(sec/60), s=sec%60; return m+":"+(s<10?"0":"")+s; }
 function stopTimer(){ if(tick){ clearInterval(tick); tick=null; } }
@@ -285,11 +286,10 @@ function cleanupRTC(){
 }
 
 function resetControls(){
-  muted=false; boost=false;
+  muted=false; audioRoute="earpiece"; audioViaWebAudio=false;
   $("btnMute").textContent = "كتم الميكروفون";
   $("btnMute").classList.remove("on");
-  $("btnSpeaker").textContent = "مكبّر الصوت";
-  $("btnSpeaker").classList.remove("on");
+  updateRouteBtn();
 }
 
 function endCall(reason, sendEnded){
@@ -359,24 +359,101 @@ function writeSignal(obj){
   return db.collection("calls").doc(callId).collection("signals").add(obj).catch(function(){});
 }
 
-/* ================= تشغيل صوت المالك مع دعم المكبّر (WebAudio) ================= */
-function playRemote(stream){
-  try{ remoteEl.srcObject = stream; remoteEl.play().catch(function(){}); }catch(e){}
-  try{
-    if (!actx) throw new Error("NO_AUDIO_CONTEXT");
-    if (actx.state === "suspended"){ actx.resume().catch(function(){}); }
-    var src = actx.createMediaStreamSource(stream);
-    gainNode = actx.createGain();
-    gainNode.gain.value = boost ? BOOST_GAIN : 1;
-    src.connect(gainNode);
-    gainNode.connect(actx.destination);
-    audioViaWebAudio = true;
-    remoteEl.muted = true;
-  }catch(e){
-    audioViaWebAudio = false;
-    remoteEl.muted = false;
-    console.warn("WEBAUDIO_FALLBACK", e);
+/* =====================================================================
+   مسار الصوت: سماعة الهاتف / مكبّر الصوت
+   - الكشف عن مخارج الصوت المتاحة (سماعة، مكبّر، بلوتوث، سلكي) بعد منح إذن الميكروفون
+   - التبديل الدقيق عبر setSinkId (كروم أندرويد يدعمه): توجيه صوت المالك للجهاز المطلوب
+   - بديل احتياطي لوضع المكبّر: توجيه عبر WebAudio (مخرجه من مكبّر الجهاز)
+   - إن لم يدعم المتصفح التبديل (iOS Safari): الزر يتعطل تلقائياً والصوت يبقى من السماعة
+   ===================================================================== */
+function detectAudioOutputs(){
+  return new Promise(function(resolve){
+    try{
+      navigator.mediaDevices.enumerateDevices().then(function(devs){
+        audioOutputs = { earpiece:null, speaker:null, bluetooth:null, wired:null };
+        devs.forEach(function(d){
+          if (d.kind !== "audiooutput") return;
+          var l = (d.label || "").toLowerCase();
+          if (l.indexOf("earpiece") !== -1 || l.indexOf("ear piece") !== -1) audioOutputs.earpiece = d.deviceId;
+          else if (l.indexOf("speaker") !== -1) audioOutputs.speaker = d.deviceId;
+          else if (l.indexOf("bluetooth") !== -1) audioOutputs.bluetooth = d.deviceId;
+          else if (l.indexOf("wired") !== -1 || l.indexOf("headset") !== -1 || l.indexOf("headphones") !== -1) audioOutputs.wired = d.deviceId;
+        });
+        resolve();
+      }).catch(function(){ resolve(); });
+    }catch(e){ resolve(); }
+  });
+}
+
+/* فصل مسار WebAudio وإرجاع الصوت للعنصر المباشر */
+function stopWebAudio(){
+  try{ if (gainNode) gainNode.disconnect(); }catch(e){}
+  gainNode = null;
+  audioViaWebAudio = false;
+  if (remoteEl) remoteEl.muted = false;
+}
+
+/* تطبيق المسار الحالي (سماعة/مكبّر) على صوت المالك */
+function applyAudioRoute(){
+  if (!remoteEl || !remoteEl.srcObject) return;
+  var wantSpeaker = (audioRoute === "speaker");
+
+  /* (أ) الأدق: تحديد جهاز الإخراج فعلياً عبر setSinkId */
+  var sink = null;
+  if (wantSpeaker) sink = audioOutputs.speaker;
+  else             sink = audioOutputs.earpiece || audioOutputs.wired || audioOutputs.bluetooth;
+  if (sink && typeof remoteEl.setSinkId === "function"){
+    stopWebAudio();
+    try{ remoteEl.setSinkId(sink).catch(function(){}); }catch(e){}
+    return;
   }
+
+  /* (ب) بديل للمكبّر فقط إن كان setSinkId مدعوماً لكن الجهاز غير مسمّى */
+  if (wantSpeaker && actx && typeof remoteEl.setSinkId === "function"){
+    try{
+      if (actx.state === "suspended"){ actx.resume().catch(function(){}); }
+      if (!audioViaWebAudio){
+        var src = actx.createMediaStreamSource(remoteEl.srcObject);
+        gainNode = actx.createGain();
+        gainNode.gain.value = 1;
+        src.connect(gainNode);
+        gainNode.connect(actx.destination);
+        audioViaWebAudio = true;
+      }
+      remoteEl.muted = true;
+      return;
+    }catch(e){ /* يقع للسماعة أدناه */ }
+  }
+
+  /* (ج) السماعة: تشغيل مباشر من العنصر (مسار المكالمة الافتراضي) */
+  stopWebAudio();
+}
+
+/* تحديث شكل زر التبديل حسب المسار الحالي */
+function updateRouteBtn(){
+  var b = $("btnSpeaker");
+  if (!b) return;
+  var supported = remoteEl && typeof remoteEl.setSinkId === "function";
+  if (!supported){
+    b.disabled = true;
+    b.textContent = "السماعة";
+    b.classList.remove("on");
+    b.title = "تبديل مسار الصوت غير مدعوم في هذا المتصفح — استخدم أزرار الجهاز";
+    return;
+  }
+  b.disabled = false;
+  if (audioRoute === "speaker"){ b.textContent = "مكبّر الصوت"; b.classList.add("on"); }
+  else { b.textContent = "السماعة"; b.classList.remove("on"); }
+}
+
+/* ================= تشغيل صوت المالك ================= */
+function playRemote(stream){
+  try{
+    remoteEl.muted = false;
+    remoteEl.srcObject = stream;
+    remoteEl.play().catch(function(){});
+  }catch(e){}
+  applyAudioRoute();
 }
 
 function flushPendingIce(){
@@ -507,12 +584,13 @@ async function startCall(){
     return;
   }
 
-  /* 2) تجهيز AudioContext داخل نقر المستخدم لتفادي حجب الصوت */
+  /* 2) تجهيز AudioContext داخل نقر المستخدم (بديل وضع المكبّر) + اكتشاف مخارج الصوت المتاحة */
   try{
     var AC = window.AudioContext || window.webkitAudioContext;
     actx = new AC();
     actx.resume().catch(function(){});
   }catch(e){ actx = null; }
+  detectAudioOutputs();
 
   /* 3) قراءة بيانات الكود ومالكه */
   var codeDoc;
@@ -609,11 +687,11 @@ function showErr(title, msg){
   this.textContent = muted ? "إلغاء الكتم" : "كتم الميكروفون";
   this.classList.toggle("on", muted);
 });
+ /* تبديل مسار الصوت: سماعة الهاتف ⇄ مكبّر الصوت */
  $("btnSpeaker").addEventListener("click", function(){
-  boost = !boost;
-  if (audioViaWebAudio && gainNode){ gainNode.gain.value = boost ? BOOST_GAIN : 1; }
-  this.textContent = boost ? "مكبّر: مفعّل ✓" : "مكبّر الصوت";
-  this.classList.toggle("on", boost);
+  audioRoute = (audioRoute === "speaker") ? "earpiece" : "speaker";
+  updateRouteBtn();
+  applyAudioRoute();
 });
 
 /* لو المتصل قفل الصفحة فجأة: محاولة كتابة ended (أفضل مجهود) */
@@ -628,6 +706,15 @@ window.addEventListener("pagehide", function(){
 /* ================= الإقلاع ================= */
 buildChips();
 remoteEl = $("remoteAudio");
+updateRouteBtn();
+/* إعادة اكتشاف مخارج الصوت عند توصيل/فصل سماعة خارجية أثناء المكالمة */
+try{
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener){
+    navigator.mediaDevices.addEventListener("devicechange", function(){
+      detectAudioOutputs().then(function(){ applyAudioRoute(); });
+    });
+  }
+}catch(e){}
 if (!carCode){
   show("s-root");            /* الرئيسية: تعريف بالتطبيق والتحميل */
 } else if (!valid){
@@ -638,4 +725,4 @@ if (!carCode){
 }
 </script>
 </body>
-</html>
+  </html>
