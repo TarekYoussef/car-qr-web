@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QRMASK — الاتصال بمالك السيارة</title>
+<title>QR Call — الاتصال بالمالك </title>
 <style>
   :root{
     --green:#22c55e; --green2:#16a34a; --red:#ef4444; --red2:#dc2626;
@@ -101,8 +101,8 @@
 
   <!-- الرئيسية: تعريف بالتطبيق والتحميل -->
   <section id="s-root" class="card">
-    <h1>ملصق ذكي لسيارتك</h1>
-    <p>ملصق QR يوضع على زجاج السيارة: من يحتاجك يمسح الرمز فيتصل بك <b>صوتياً وبدون أن يرى رقمك</b>، والمكالمة لا تتجاوز دقيقتين.</p>
+    <h1>ملصق QR ذكي لأي شيء</h1>
+    <p>ملصق QR يوضع على سيارتك أو حقيبتك أو أي شيء: من يحتاجك يمسح الرمز فيتصل بك <b>صوتياً وبدون أن يرى رقمك</b>، والمكالمة لا تتجاوز دقيقتين.</p>
     <div class="feat">
       <div>🔒 رقمك مخفي تماماً — اتصال مباشر عبر الإنترنت</div>
       <div>⏱️ حد أقصى دقيقتان لكل مكالمة تلقائياً</div>
@@ -110,10 +110,10 @@
       <div>🚫 يمكنك إيقاف استقبال المكالمات في أي وقت</div>
     </div>
     <a class="btn" id="btnDl" href="app-debug.apk" download>⬇️ تحميل تطبيق المالك (Android)</a>
-    <p class="note">ملف APK — أثناء التثبيت اسمح بـ«التثبيت من مصادر غير معروفة».<br>التطبيق مخصص لمالك السيارة لاستقبال المكالمات.</p>
+    <p class="note">ملف APK — أثناء التثبيت اسمح بـ«التثبيت من مصادر غير معروفة».<br>التطبيق مخصص للمالك لاستقبال المكالمات.</p>
     <div class="steps">
       <div><b>1</b>المار يمسح الملصق</div>
-      <div><b>2</b>يصلرك مكالمة مجهولة</div>
+      <div><b>2</b>يصلك مكالمة مجهولة</div>
       <div><b>3</b>تتحدثان وتنتهي تلقائياً</div>
     </div>
   </section>
@@ -122,36 +122,36 @@
   <section id="s-invalid" class="card">
     <h1>الرابط غير مكتمل</h1>
     <p>افتح الرابط الموجود على ملصق السيارة كما هو، فهو يحتوي على معرّف السيارة بعد <b dir="ltr">/c/</b></p>
-    <a class="ghost btn" href="/">ما هو QRMASK؟ — تعريف بالتطبيق</a>
+    <a class="ghost btn" href="/">ما هو QR Call؟ — تعريف بالتطبيق</a>
   </section>
 
   <!-- جاهز للاتصال -->
   <section id="s-ready" class="card">
-    <h1>الاتصال بمالك السيارة</h1>
+    <h1>الاتصال بالمالك</h1>
     <div class="code" id="carCode">—</div>
     <p>مكالمة صوتية مجهولة بدون كشف رقمك، بحد أقصى دقيقتان</p>
     <button id="btnCall">📞 الاتصال الآن</button>
     <p class="note">سيطلب المتصفح إذن الميكروفون — وافق للمتابعة</p>
-    <a class="ghost btn" href="/">هل أنت مالك سيارة؟ تعريف بالتطبيق والتحميل</a>
+    <a class="ghost btn" href="/"> تعريف بالتطبيق والتحميل</a>
   </section>
 
   <!-- جارٍ الاتصال -->
   <section id="s-connecting" class="card">
     <h1>جارٍ الاتصال…</h1>
     <div class="spinner"></div>
-    <p>يرسل الطلب إلى مالك السيارة ويتصل بالقناة</p>
+    <p>يرسل الطلب إلى المالك ويتصل بالقناة</p>
   </section>
 
   <!-- المكالمة جارية -->
   <section id="s-call" class="card">
     <h1>المكالمة جارية</h1>
     <div class="pulse"></div>
-    <div class="status" id="callStatus">بانتظار رد مالك السيارة…</div>
+    <div class="status" id="callStatus">بانتظار رد المالك …</div>
     <div class="timer" id="timer">2:00</div>
 
     <div class="msglog" id="msgLog"></div>
 
-    <p class="note" style="margin-top:14px">رسائل سريعة تصل لهاتف مالك السيارة فوراً</p>
+    <p class="note" style="margin-top:14px">رسائل سريعة تصل لهاتف المالك فوراً</p>
     <div class="chips" id="chips"></div>
     <div class="sendrow">
       <input id="quickInput" type="text" maxlength="120" placeholder="اكتب رسالة…">
@@ -181,7 +181,7 @@
     <a class="ghost btn" href="/">تعريف بالتطبيق والتحميل</a>
   </section>
 
-  <footer>اتصال عبر الإنترنت — لا يتم مشاركة رقمك مع أي طرف<br>QRMASK v3.0</footer>
+  <footer>اتصال عبر الإنترنت — لا يتم مشاركة رقمك مع أي طرف<br>QR Call</footer>
 </div>
 
 <audio id="remoteAudio" autoplay playsinline style="display:none"></audio>
@@ -327,10 +327,7 @@ function addBubble(text, kind){
 
 /* ================= الرسائل السريعة (عبر subcollection: messages) ================= */
 var QUICK = [
-  "مرحباً، أنا أمام سيارتك الآن",
-  "أرجوك انقل سيارتك، شكراً لك",
-  "شكراً على سرعة الاستجابة",
-  "أنتظر عند السيارة"
+  "السلام عليكم"
 ];
 function buildChips(){
   var box = $("chips"); box.innerHTML = "";
@@ -398,10 +395,10 @@ function listenCallDoc(){
     var st = snap.exists ? (snap.data().status || "") : "";
     if (phase === "ringing"){
       if (st === "accepted"){ goLive(); }
-      else if (st === "rejected"){ endCall("رفض مالك السيارة المكالمة"); }
+      else if (st === "rejected"){ endCall("رفض المالك المكالمة"); }
       else if (st === "ended"){ endCall("انتهى الطلب قبل الرد"); }
     } else if (phase === "live"){
-      if (st === "ended"){ endCall("أنهى مالك السيارة المكالمة"); }
+      if (st === "ended"){ endCall("أنهى المالك المكالمة"); }
     }
   }, function(err){
     console.error("CALL_SNAPSHOT_ERROR", err);
@@ -529,13 +526,13 @@ async function startCall(){
   }
   if (!codeDoc.exists){
     releaseMic();
-    showErr("الملصق غير مسجّل", "تأكد من مسح الملصق الصحيح، أو تواصل مع مالك السيارة بطريقة أخرى");
+    showErr("الملصق غير مسجّل", "تأكد من مسح الملصق الصحيح، أو تواصل مع المالك بطريقة أخرى");
     return;
   }
   var owner = codeDoc.data().owner;
   if (codeDoc.data().dnd === true){
   releaseMic();
-  showErr("المالك غير متاح الآن", codeDoc.data().message || "مالك السيارة فعّل عدم الإزعاج، حاول لاحقاً");
+  showErr("المالك غير متاح الآن", codeDoc.data().message || "المالك فعّل عدم الإزعاج، حاول لاحقاً");
   return;
 }
   if (!owner){
@@ -565,13 +562,13 @@ async function startCall(){
   listenCallDoc();
   listenSignals();
   listenMessages();
-  setCallStatus("بانتظار رد مالك السيارة…");
+  setCallStatus("بانتظار رد المالك…");
   notifyOwner(callId);
   show("s-call");
 
   /* 6) مهلة عدم الرد */
   noAns = setTimeout(function(){
-    if (phase === "ringing"){ endCall("لم يُجبِ مالك السيارة — جرّب مرة أخرى بعد قليل", true); }
+    if (phase === "ringing"){ endCall("لم يُجبِ المالك — جرّب مرة أخرى بعد قليل", true); }
   }, NO_ANSWER_MS);
 }
 
