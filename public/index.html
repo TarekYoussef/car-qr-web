@@ -533,6 +533,11 @@ async function startCall(){
     return;
   }
   var owner = codeDoc.data().owner;
+  if (codeDoc.data().dnd === true){
+  releaseMic();
+  showErr("المالك غير متاح الآن", codeDoc.data().message || "مالك السيارة فعّل عدم الإزعاج، حاول لاحقاً");
+  return;
+}
   if (!owner){
     releaseMic();
     showErr("الملصق غير مسجّل", "الكود موجود لكن غير مربوط بمالك — أعد إنشاء الكود من تطبيق المالك");
