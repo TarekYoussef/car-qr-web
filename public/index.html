@@ -362,9 +362,10 @@ function writeSignal(obj){
 /* =====================================================================
    مسار الصوت: سماعة الهاتف / مكبّر الصوت
    - الكشف عن مخارج الصوت المتاحة (سماعة، مكبّر، بلوتوث، سلكي) بعد منح إذن الميكروفون
-   - التبديل الدقيق عبر setSinkId (كروم أندرويد يدعمه): توجيه صوت المالك للجهاز المطلوب
-   - بديل احتياطي لوضع المكبّر: توجيه عبر WebAudio (مخرجه من مكبّر الجهاز)
-   - إن لم يدعم المتصفح التبديل (iOS Safari): الزر يتعطل تلقائياً والصوت يبقى من السماعة
+   - التبديل الدقيق عبر setSinkId عند توفره
+   - وضع المكبّر يعمل ببديل WebAudio (مخرجه من مكبّر الجهاز) على كل متصفحات أندرويد
+   - وضع السماعة يعمل بالعنصر المباشر (قناة المكالمات الافتراضية)
+   - الزر يتعطل فقط على iOS لأن التحويل هناك من مركز التحكم
    ===================================================================== */
 function detectAudioOutputs(){
   return new Promise(function(resolve){
@@ -397,35 +398,43 @@ function stopWebAudio(){
 function applyAudioRoute(){
   if (!remoteEl || !remoteEl.srcObject) return;
   var wantSpeaker = (audioRoute === "speaker");
+  var hasSinkId = remoteEl && typeof remoteEl.setSinkId === "function";
 
-  /* (أ) الأدق: تحديد جهاز الإخراج فعلياً عبر setSinkId */
-  var sink = null;
-  if (wantSpeaker) sink = audioOutputs.speaker;
-  else             sink = audioOutputs.earpiece || audioOutputs.wired || audioOutputs.bluetooth;
-  if (sink && typeof remoteEl.setSinkId === "function"){
+  if (wantSpeaker){
+    /* (أ) الأدق: جهاز المكبّر عبر setSinkId إن توفر */
+    if (hasSinkId && audioOutputs.speaker){
+      stopWebAudio();
+      try{ remoteEl.setSinkId(audioOutputs.speaker).catch(function(){}); }catch(e){}
+      return;
+    }
+    /* (ب) الأكثر توافقاً: WebAudio — مخرجه من مكبّر الجهاز (كروم أندرويد وWebView) */
+    if (actx){
+      try{
+        if (actx.state === "suspended"){ actx.resume().catch(function(){}); }
+        if (!audioViaWebAudio){
+          var src = actx.createMediaStreamSource(remoteEl.srcObject);
+          gainNode = actx.createGain();
+          gainNode.gain.value = 1;
+          src.connect(gainNode);
+          gainNode.connect(actx.destination);
+          audioViaWebAudio = true;
+        }
+        remoteEl.muted = true;
+        return;
+      }catch(e){ /* يقع للسماعة */ }
+    }
+    /* (ج) لا بديل متاح — العنصر المباشر */
+    stopWebAudio();
+    return;
+  }
+
+  /* السماعة: جهاز السماعة عبر setSinkId إن توفر، وإلا العنصر المباشر */
+  var sink = audioOutputs.earpiece || audioOutputs.wired || audioOutputs.bluetooth;
+  if (hasSinkId && sink){
     stopWebAudio();
     try{ remoteEl.setSinkId(sink).catch(function(){}); }catch(e){}
     return;
   }
-
-  /* (ب) بديل للمكبّر فقط إن كان setSinkId مدعوماً لكن الجهاز غير مسمّى */
-  if (wantSpeaker && actx && typeof remoteEl.setSinkId === "function"){
-    try{
-      if (actx.state === "suspended"){ actx.resume().catch(function(){}); }
-      if (!audioViaWebAudio){
-        var src = actx.createMediaStreamSource(remoteEl.srcObject);
-        gainNode = actx.createGain();
-        gainNode.gain.value = 1;
-        src.connect(gainNode);
-        gainNode.connect(actx.destination);
-        audioViaWebAudio = true;
-      }
-      remoteEl.muted = true;
-      return;
-    }catch(e){ /* يقع للسماعة أدناه */ }
-  }
-
-  /* (ج) السماعة: تشغيل مباشر من العنصر (مسار المكالمة الافتراضي) */
   stopWebAudio();
 }
 
@@ -433,12 +442,14 @@ function applyAudioRoute(){
 function updateRouteBtn(){
   var b = $("btnSpeaker");
   if (!b) return;
-  var supported = remoteEl && typeof remoteEl.setSinkId === "function";
-  if (!supported){
+  /* iOS لا يدعم التبديل برمجياً — الزر يتعطل فقط هناك */
+  var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent || "") ||
+              (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isIOS){
     b.disabled = true;
     b.textContent = "السماعة";
     b.classList.remove("on");
-    b.title = "تبديل مسار الصوت غير مدعوم في هذا المتصفح — استخدم أزرار الجهاز";
+    b.title = "التحويل بين السماعة والمكبّر يتم من مركز التحكم في iOS";
     return;
   }
   b.disabled = false;
