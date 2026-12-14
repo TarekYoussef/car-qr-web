@@ -731,5 +731,47 @@ if (!carCode){
   show("s-ready");           /* جاهز للاتصال */
 }
 </script>
+<!-- offline-message: رسالة للمالك لما ما يردش -->
+<script>
+(function(){
+  var card = $("s-ended");
+  var box = document.createElement("div");
+  box.style.display = "none";
+  box.innerHTML =
+    '<p style="margin-top:18px">اترك رسالة للمالك، وسيراها عند اتصاله بالإنترنت</p>' +
+    '<div class="sendrow"><input id="offText" type="text" maxlength="300" placeholder="اكتب رسالتك…">' +
+    '<button type="button" id="offSend">إرسال</button></div><p class="note" id="offNote"></p>';
+  card.insertBefore(box, $("btnAgain"));
+
+  /* يظهر النموذج بعد عدم الرد أو الرفض */
+  new MutationObserver(function(){
+    var missed = /لم يُجبِ|رفض المالك/.test($("endReason").textContent);
+    box.style.display = (card.classList.contains("active") && missed) ? "block" : "none";
+    if (!card.classList.contains("active")){ $("offNote").textContent = ""; $("offSend").disabled = false; }
+  }).observe(card, { attributes: true, attributeFilter: ["class"] });
+
+  $("offSend").addEventListener("click", async function(){
+    var text = $("offText").value.trim();
+    if (!text) return;
+    this.disabled = true;
+    $("offNote").textContent = "جارٍ الإرسال…";
+    try{
+      var code = await db.collection("codes").doc(carCode).get();
+      await db.collection("offlineMessages").add({
+        code: carCode,
+        ownerUid: code.data().owner,
+        text: text,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      $("offText").value = "";
+      $("offNote").textContent = "تم إرسال رسالتك ✓";
+    }catch(e){
+      console.error(e);
+      this.disabled = false;
+      $("offNote").textContent = "تعذر الإرسال، تحقق من الإنترنت وحاول مرة أخرى";
+    }
+  });
+})();
+</script>
 </body>
   </html>
